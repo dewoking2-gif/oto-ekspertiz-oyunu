@@ -1,43 +1,16 @@
 {
   "id": "./",
-  "name": "Oto Ekspertiz Tycoon",
+  "name": "Oto Ekspertiz 3D",
   "short_name": "Oto Ekspertiz",
-  "description": "3D Oto Ekspertiz işletme simülasyonu",
-  "lang": "tr",
+  "description": "Oto Ekspertiz 3D mobil oyunu",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#060b16",
-  "theme_color": "#071326",
-  "categories": [
-    "games",
-    "simulation"
-  ],
+  "orientation": "landscape",
+  "background_color": "#0d0f12",
+  "theme_color": "#0d0f12",
   "icons": [
-    {
-      "src": "./icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icons/maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "./icons/apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    {"src":"./icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"./icon-512.png","sizes":"512x512","type":"image/png"}
   ]
 }

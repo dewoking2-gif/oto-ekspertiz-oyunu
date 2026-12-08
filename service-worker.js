@@ -1,36 +1,30 @@
+/* Oto Ekspertiz PWA update worker - increment CACHE_NAME for every release */
 const CACHE_NAME = 'oto-ekspertiz-pwa-v3';
-const CORE = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/maskable-512.png',
-  './icons/apple-touch-icon.png',
-  './icons/icon.svg'
-];
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(CORE);
-    // Yeni sürüm, kullanıcı 'Şimdi güncelle' dediğinde etkinleşir.
+    await cache.addAll(APP_SHELL);
+    // Wait for the player's explicit "Şimdi güncelle" action.
   })());
+});
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(key => key.startsWith('oto-ekspertiz-pwa-') && key !== CACHE_NAME).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
 
 self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET') return;
-
-  // HTML navigation: prefer fresh content, fall back to the saved game.
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
       try {
@@ -39,29 +33,8 @@ self.addEventListener('fetch', event => {
         cache.put('./index.html', fresh.clone());
         return fresh;
       } catch (_) {
-        return (await caches.match('./index.html')) || (await caches.match('./'));
+        return (await caches.match(req)) || (await caches.match('./index.html'));
       }
     })());
-    return;
   }
-
-  // Cache game assets and third-party libraries after the first successful load.
-  event.respondWith((async () => {
-    const cached = await caches.match(req);
-    if (cached) return cached;
-    try {
-      const response = await fetch(req);
-      if (response && (response.ok || response.type === 'opaque')) {
-        const cache = await caches.open(CACHE_NAME);
-        cache.put(req, response.clone()).catch(() => {});
-      }
-      return response;
-    } catch (_) {
-      return cached || Response.error();
-    }
-  })());
-});
-
-self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });

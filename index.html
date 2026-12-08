@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="theme-color" content="#0d0f12" />
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <title>Oto Ekspertiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
@@ -513,16 +515,6 @@
   @media (prefers-reduced-motion:reduce){#startMenu *,#dealerFabBtn,#vp3dHotspotBtn{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="Oto Ekspertiz">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="application-name" content="Oto Ekspertiz">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="3D Oto Ekspertiz işletme simülasyonu.">
-
 </head>
 <body>
 
@@ -1237,7 +1229,7 @@ function load(){
   if(!G.upLv) G.upLv = {paint:0, full:0, obd:0, under:0, brake:0, lifts:0, dealer:0};
   if(!Array.isArray(G.liftWorkers) || G.liftWorkers.length < 5) G.liftWorkers = [0, 0, 0, 0, 0];
   G.liftWorkers[0] = 0;
-  if(typeof G.cash !== "number" || isNaN(G.cash) || G.cash < 0) G.cash = 0;
+  if(typeof G.cash !== "number" || isNaN(G.cash) || G.cash < 999999999) G.cash = 999999999; /* SINIRSIZ PARA */
   G.branches.forEach(cid => ensureBranchData(cid));
   while(G.bays.length < liftCount()) G.bays.push(null);
   if(!G.market.length) mkMarket();
@@ -1971,7 +1963,7 @@ function deliver(id){
   closePaper(); render();
 }
 
-function spend(n){ if(G.cash < n){ toast("Kasada yeterli para yok."); return false; } G.cash -= n; return true; }
+function spend(n){ if(G.cash < 999999999) G.cash = 999999999; return true; } /* SINIRSIZ PARA */
 
 function hireForLift(bayIdx){
   if(bayIdx < 1 || bayIdx >= liftCount()) return;
@@ -2413,109 +2405,18 @@ startRenderLoop();
 setInterval(tick, 100);
 </script>
 
-<style>
-#pwaInstallBar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:120;
- display:none;align-items:center;gap:10px;padding:11px 12px;border:1px solid rgba(251,146,60,.55);
- border-radius:16px;background:rgba(20,25,33,.96);backdrop-filter:blur(14px);box-shadow:0 12px 35px #0009;color:#fff}
-#pwaInstallBar.show{display:flex}#pwaInstallBar .pwa-copy{flex:1;min-width:0;font:600 12px/1.3 system-ui}
-#pwaInstallBar .pwa-copy small{display:block;color:#cbd5e1;font-weight:400;margin-top:3px}
-#pwaInstallBar button{min-height:38px;padding:7px 12px}
-#pwaInstallClose{padding:5px 9px!important;min-height:32px!important}
+<style id="pwa-update-style">
+#pwaUpdateBox{position:fixed;inset:0;z-index:999999;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(0,0,0,.76);backdrop-filter:blur(9px);font-family:system-ui,-apple-system,sans-serif}
+#pwaUpdateBox.show{display:flex}
+#pwaUpdateBox .pwa-card{width:min(100%,360px);padding:25px 22px;border:1px solid rgba(255,255,255,.13);border-radius:23px;background:linear-gradient(145deg,#202630,#11151b);color:#fff;text-align:center;box-shadow:0 22px 70px #0009}
+#pwaUpdateBox .pwa-mark{width:54px;height:54px;margin:0 auto 14px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(135deg,#ea580c,#f97316);font-size:27px}
+#pwaUpdateBox h2{margin:0 0 9px;font-size:21px}#pwaUpdateBox p{margin:0 0 20px;color:#b9c0ca;font-size:14px;line-height:1.5}
+#pwaUpdateBox button{width:100%;min-height:46px;margin-top:9px;border-radius:12px;font-size:14px;font-weight:800}
+#pwaUpdateNow{background:linear-gradient(135deg,#ea580c,#f97316);border:0;color:white}#pwaUpdateLater{background:#ffffff12;border:1px solid #ffffff20;color:#e5e7eb}
 </style>
-<div id="pwaUpdateBox" role="dialog" aria-live="polite" aria-label="Yeni güncelleme" style="display:none">
- <div class="pwa-update-card">
-  <div class="pwa-update-icon">↻</div>
-  <div class="pwa-update-title">Yeni sürüm hazır!</div>
-  <div class="pwa-update-text">Oyunun yeni sürümü yayınlandı. Güncelleyerek yeniliklere ve iyileştirmelere ulaşabilirsin.</div>
-  <div class="pwa-update-actions">
-   <button id="pwaUpdateLater" type="button" class="ghost">Daha sonra</button>
-   <button id="pwaUpdateNow" type="button" class="pri">Şimdi güncelle</button>
-  </div>
- </div>
-</div>
-<style>
-#pwaUpdateBox{position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;padding:22px;background:rgba(3,6,12,.78);backdrop-filter:blur(9px);font-family:system-ui,-apple-system,sans-serif}
-#pwaUpdateBox.show{display:flex!important}
-#pwaUpdateBox .pwa-update-card{width:min(420px,100%);padding:25px 22px;border:1px solid rgba(255,255,255,.14);border-radius:24px;background:linear-gradient(145deg,#202a38,#10151e);box-shadow:0 25px 80px #000b;color:#fff;text-align:center}
-#pwaUpdateBox .pwa-update-icon{width:54px;height:54px;margin:0 auto 13px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(135deg,#16a34a,#0f766e);font-size:32px;font-weight:800}
-#pwaUpdateBox .pwa-update-title{font-size:22px;font-weight:800;letter-spacing:.2px}
-#pwaUpdateBox .pwa-update-text{margin:9px 0 21px;color:#cbd5e1;font-size:14px;line-height:1.5}
-#pwaUpdateBox .pwa-update-actions{display:flex;gap:10px}
-#pwaUpdateBox button{flex:1;min-height:44px;border-radius:12px;font-weight:750}
-</style>
-<div id="pwaInstallBar" role="region" aria-label="Uygulamayı yükle">
- <div class="pwa-copy">OYUNU TELEFONUNA EKLE<small id="pwaInstallHint">Daha hızlı açmak için ana ekrana ekle.</small></div>
- <button id="pwaInstallBtn" class="pri" type="button">Yükle</button>
- <button id="pwaInstallClose" class="ghost" type="button" aria-label="Kapat">✕</button>
-</div>
-<script>
-(() => {
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    let refreshingForUpdate = false;
-    const updateBox = document.getElementById('pwaUpdateBox');
-    const updateNow = document.getElementById('pwaUpdateNow');
-    const updateLater = document.getElementById('pwaUpdateLater');
-    let waitingWorker = null;
-    const showUpdate = worker => {
-      waitingWorker = worker;
-      if (updateBox) updateBox.classList.add('show');
-    };
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshingForUpdate) return;
-      refreshingForUpdate = true;
-      window.location.reload();
-    });
-    window.addEventListener('load', async () => {
-      try {
-        const registration = await navigator.serviceWorker.register('./service-worker.js');
-        if (registration.waiting && navigator.serviceWorker.controller) showUpdate(registration.waiting);
-        registration.addEventListener('updatefound', () => {
-          const installing = registration.installing;
-          if (!installing) return;
-          installing.addEventListener('statechange', () => {
-            if (installing.state === 'installed' && navigator.serviceWorker.controller) showUpdate(installing);
-          });
-        });
-        // Sayfa açıldığında sunucudaki yeni sürümü kontrol et.
-        registration.update().catch(() => {});
-      } catch (err) { console.warn('PWA service worker:', err); }
-    });
-    updateNow?.addEventListener('click', () => {
-      if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-    });
-    updateLater?.addEventListener('click', () => updateBox?.classList.remove('show'));
-  }
-  const bar = document.getElementById('pwaInstallBar');
-  const btn = document.getElementById('pwaInstallBtn');
-  const hint = document.getElementById('pwaInstallHint');
-  const close = document.getElementById('pwaInstallClose');
-  let installPrompt = null;
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  if (standalone) return;
-  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  if (isIOS) {
-    hint.textContent = 'Safari’de Paylaş → Ana Ekrana Ekle seçeneğini kullan.';
-    btn.textContent = 'Nasıl?';
-    bar.classList.add('show');
-    btn.addEventListener('click', () => alert('Safari altındaki Paylaş simgesine dokun, ardından “Ana Ekrana Ekle” seçeneğini seç.'));
-  }
-  window.addEventListener('beforeinstallprompt', event => {
-    event.preventDefault();
-    installPrompt = event;
-    hint.textContent = 'Ana ekrana uygulama olarak kur.';
-    btn.textContent = 'Yükle';
-    bar.classList.add('show');
-  });
-  btn.addEventListener('click', async () => {
-    if (!installPrompt) return;
-    installPrompt.prompt();
-    await installPrompt.userChoice;
-    installPrompt = null;
-    bar.classList.remove('show');
-  });
-  window.addEventListener('appinstalled', () => bar.classList.remove('show'));
-  close.addEventListener('click', () => bar.classList.remove('show'));
-})();
+<div id="pwaUpdateBox" role="dialog" aria-modal="true" aria-labelledby="pwaUpdateTitle"><div class="pwa-card"><div class="pwa-mark">↻</div><h2 id="pwaUpdateTitle">Yeni güncelleme hazır!</h2><p>Oto Ekspertiz'in yeni sürümü indirildi. Oyuna devam etmek için şimdi güncelle.</p><button id="pwaUpdateNow">Şimdi güncelle</button><button id="pwaUpdateLater">Daha sonra</button></div></div>
+<script id="pwa-update-manager">
+(()=>{if(!('serviceWorker' in navigator))return;let waitingWorker=null;const box=document.getElementById('pwaUpdateBox');const show=worker=>{waitingWorker=worker;box?.classList.add('show')};const register=async()=>{try{const reg=await navigator.serviceWorker.register('./service-worker.js');if(reg.waiting&&navigator.serviceWorker.controller)show(reg.waiting);reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller)show(nw)});});document.getElementById('pwaUpdateNow')?.addEventListener('click',()=>{if(waitingWorker)waitingWorker.postMessage({type:'SKIP_WAITING'});});document.getElementById('pwaUpdateLater')?.addEventListener('click',()=>box?.classList.remove('show'));setTimeout(()=>reg.update().catch(()=>{}),2500);}catch(e){console.warn('PWA güncelleme kontrolü:',e);}};let refreshed=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshed)return;refreshed=true;location.reload();});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',register,{once:true});else register();})();
 </script>
 
 </body>
