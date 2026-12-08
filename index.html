@@ -2422,6 +2422,27 @@ setInterval(tick, 100);
 #pwaInstallBar button{min-height:38px;padding:7px 12px}
 #pwaInstallClose{padding:5px 9px!important;min-height:32px!important}
 </style>
+<div id="pwaUpdateBox" role="dialog" aria-live="polite" aria-label="Yeni güncelleme" style="display:none">
+ <div class="pwa-update-card">
+  <div class="pwa-update-icon">↻</div>
+  <div class="pwa-update-title">Yeni sürüm hazır!</div>
+  <div class="pwa-update-text">Oyunun yeni sürümü yayınlandı. Güncelleyerek yeniliklere ve iyileştirmelere ulaşabilirsin.</div>
+  <div class="pwa-update-actions">
+   <button id="pwaUpdateLater" type="button" class="ghost">Daha sonra</button>
+   <button id="pwaUpdateNow" type="button" class="pri">Şimdi güncelle</button>
+  </div>
+ </div>
+</div>
+<style>
+#pwaUpdateBox{position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;padding:22px;background:rgba(3,6,12,.78);backdrop-filter:blur(9px);font-family:system-ui,-apple-system,sans-serif}
+#pwaUpdateBox.show{display:flex!important}
+#pwaUpdateBox .pwa-update-card{width:min(420px,100%);padding:25px 22px;border:1px solid rgba(255,255,255,.14);border-radius:24px;background:linear-gradient(145deg,#202a38,#10151e);box-shadow:0 25px 80px #000b;color:#fff;text-align:center}
+#pwaUpdateBox .pwa-update-icon{width:54px;height:54px;margin:0 auto 13px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(135deg,#16a34a,#0f766e);font-size:32px;font-weight:800}
+#pwaUpdateBox .pwa-update-title{font-size:22px;font-weight:800;letter-spacing:.2px}
+#pwaUpdateBox .pwa-update-text{margin:9px 0 21px;color:#cbd5e1;font-size:14px;line-height:1.5}
+#pwaUpdateBox .pwa-update-actions{display:flex;gap:10px}
+#pwaUpdateBox button{flex:1;min-height:44px;border-radius:12px;font-weight:750}
+</style>
 <div id="pwaInstallBar" role="region" aria-label="Uygulamayı yükle">
  <div class="pwa-copy">OYUNU TELEFONUNA EKLE<small id="pwaInstallHint">Daha hızlı açmak için ana ekrana ekle.</small></div>
  <button id="pwaInstallBtn" class="pri" type="button">Yükle</button>
@@ -2430,9 +2451,39 @@ setInterval(tick, 100);
 <script>
 (() => {
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('PWA service worker:', err));
+    let refreshingForUpdate = false;
+    const updateBox = document.getElementById('pwaUpdateBox');
+    const updateNow = document.getElementById('pwaUpdateNow');
+    const updateLater = document.getElementById('pwaUpdateLater');
+    let waitingWorker = null;
+    const showUpdate = worker => {
+      waitingWorker = worker;
+      if (updateBox) updateBox.classList.add('show');
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshingForUpdate) return;
+      refreshingForUpdate = true;
+      window.location.reload();
     });
+    window.addEventListener('load', async () => {
+      try {
+        const registration = await navigator.serviceWorker.register('./service-worker.js');
+        if (registration.waiting && navigator.serviceWorker.controller) showUpdate(registration.waiting);
+        registration.addEventListener('updatefound', () => {
+          const installing = registration.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed' && navigator.serviceWorker.controller) showUpdate(installing);
+          });
+        });
+        // Sayfa açıldığında sunucudaki yeni sürümü kontrol et.
+        registration.update().catch(() => {});
+      } catch (err) { console.warn('PWA service worker:', err); }
+    });
+    updateNow?.addEventListener('click', () => {
+      if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+    });
+    updateLater?.addEventListener('click', () => updateBox?.classList.remove('show'));
   }
   const bar = document.getElementById('pwaInstallBar');
   const btn = document.getElementById('pwaInstallBtn');

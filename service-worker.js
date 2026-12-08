@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oto-ekspertiz-pwa-v1';
+const CACHE_NAME = 'oto-ekspertiz-pwa-v3';
 const CORE = [
   './',
   './index.html',
@@ -6,14 +6,15 @@ const CORE = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './icons/icon.svg'
 ];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(CORE);
-    self.skipWaiting();
+    // Yeni sürüm, kullanıcı 'Şimdi güncelle' dediğinde etkinleşir.
   })());
 });
 
@@ -59,4 +60,8 @@ self.addEventListener('fetch', event => {
       return cached || Response.error();
     }
   })());
+});
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
