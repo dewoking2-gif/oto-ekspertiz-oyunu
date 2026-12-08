@@ -1,0 +1,2471 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#0d0f12" />
+<title>Oto Ekspertiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d0f12;
+    --panel:rgba(20, 23, 28, 0.90);
+    --panel-solid:#14171c;
+    --card:rgba(29, 33, 40, 0.88);
+    --line:rgba(255, 255, 255, 0.10);
+    --line-strong:rgba(249, 115, 22, 0.45);
+    --txt:#f4f4f5;
+    --mut:#a1a1aa;
+    --acc:#f97316;
+    --acc2:#10b981;
+    --ok:#10b981;
+    --warn:#f97316;
+    --bad:#ef4444;
+    --hud-top: calc(env(safe-area-inset-top) + 8px);
+    --sub-top: calc(env(safe-area-inset-top) + 56px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{
+    margin:0;padding:0;width:100%;height:100dvh;overflow:hidden;
+    background:var(--bg);color:var(--txt);
+    font-family:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{
+    font-family:inherit;color:var(--txt);border:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(44,49,58,0.92),rgba(26,30,36,0.95));
+    border-radius:12px;padding:8px 12px;
+    font-weight:700;font-size:12.5px;cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+    transition:transform .12s ease,background .15s ease,border-color .15s ease,box-shadow .15s ease;
+  }
+  button:active:not(:disabled){transform:scale(0.97)}
+  button:disabled{opacity:.38;cursor:not-allowed}
+  button.pri{
+    background:linear-gradient(135deg,#ea580c,#f97316);
+    border-color:rgba(254,215,170,.45);color:#fff;
+    box-shadow:0 8px 20px rgba(234,88,12,.30),inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  button.ok{
+    background:linear-gradient(135deg,#059669,#10b981);
+    border-color:rgba(167,243,208,.45);color:#021c13;
+    box-shadow:0 8px 18px rgba(16,185,129,.25),inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  button.warn{
+    background:linear-gradient(135deg,#dc2626,#f97316);
+    border-color:rgba(254,202,202,.45);color:#fff;
+    box-shadow:0 8px 20px rgba(220,38,38,.28),inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  button.ghost{background:rgba(24,27,32,.75);border-color:var(--line)}
+
+  .num{font-variant-numeric:tabular-nums}
+  .mut{color:var(--mut)}
+  .s{font-size:11.5px}
+  .good{color:#34d399}
+  .bad{color:#f87171}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+  .pill{
+    display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;
+    font-size:10.5px;font-weight:800;border:1px solid var(--line);background:rgba(24,27,32,.85);
+    white-space:nowrap;
+  }
+  .pill.info{color:#fdba74;border-color:rgba(249,115,22,.35);background:rgba(249,115,22,.14)}
+  .pill.ok{color:#6ee7b7;border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.14)}
+  .pill.warn{color:#fca5a5;border-color:rgba(239,68,68,.38);background:rgba(239,68,68,.15)}
+
+  #stageWrap{position:fixed;inset:0;z-index:1;background:#0d0f12}
+  #main3dCanvas{display:block;width:100%;height:100%;touch-action:none}
+
+  #topHud{
+    position:fixed;top:var(--hud-top);left:10px;right:10px;z-index:15;
+    display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+    pointer-events:none;
+  }
+  .hud-group{
+    display:flex;align-items:center;gap:6px;flex-wrap:nowrap;pointer-events:auto;
+    background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border:1px solid var(--line);border-radius:15px;padding:5px 9px;
+    box-shadow:0 12px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);
+    max-width:100%;overflow-x:auto;scrollbar-width:none;
+  }
+  .hud-group::-webkit-scrollbar{display:none}
+  .brand-badge{
+    display:flex;align-items:center;gap:5px;padding-right:8px;border-right:1px solid var(--line);
+    font-weight:900;font-size:12px;letter-spacing:.4px;color:#fb923c;white-space:nowrap;cursor:pointer;
+  }
+  .hud-stat{display:flex;flex-direction:column;padding:0 4px;line-height:1.12;white-space:nowrap}
+  .hud-stat span{font-size:9px;color:var(--mut);font-weight:700;letter-spacing:.5px}
+  .hud-stat b{font-size:12px;font-weight:800}
+  #money{color:#34d399}
+
+  #carProgressCard{
+    position:fixed;top:var(--sub-top);left:10px;z-index:14;
+    width:min(272px, calc(100vw - 104px));
+    background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border:1px solid var(--line);border-radius:15px;padding:8px 10px;
+    box-shadow:0 12px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);pointer-events:auto;
+  }
+  .prog-track{
+    width:100%;height:6px;border-radius:999px;background:rgba(15,17,21,.95);
+    overflow:hidden;margin:5px 0;border:1px solid rgba(255,255,255,.08);
+  }
+  .prog-fill{
+    height:100%;width:0%;border-radius:999px;
+    background:linear-gradient(90deg,#f97316,#10b981);transition:width .2s ease;
+  }
+
+  @media (max-width: 640px){
+    :root{
+      --hud-top: calc(env(safe-area-inset-top) + 6px);
+      --sub-top: calc(env(safe-area-inset-top) + 94px);
+    }
+    #topHud{gap:4px}
+    .hud-group{padding:4px 7px;gap:4px;border-radius:12px}
+    .brand-badge{font-size:11px;padding-right:6px}
+    .hud-stat{padding:0 3px}
+    .hud-stat span{font-size:8.5px}
+    .hud-stat b{font-size:11px}
+    .pill{font-size:10px;padding:2px 6px}
+    #carProgressCard{width:min(246px, calc(100vw - 96px));padding:7px 9px}
+    #carProgressTitle{font-size:11.5px !important}
+    #carProgressSub{font-size:10.5px;line-height:1.25}
+  }
+
+  #vpCamBar{
+    position:fixed;bottom:calc(env(safe-area-inset-bottom) + 14px);left:12px;z-index:15;
+    display:flex;align-items:center;gap:5px;flex-wrap:wrap;max-width:calc(100vw - 96px);
+    background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border:1px solid var(--line);border-radius:15px;padding:5px;
+    box-shadow:0 12px 28px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .vp-cam-btn{padding:6px 10px;border-radius:10px;font-size:11.5px;background:transparent;border-color:transparent;box-shadow:none}
+  .vp-cam-btn.on{background:rgba(249,115,22,.22);border-color:rgba(249,115,22,.55);color:#ffedd5}
+
+  #dealerFabBtn{
+    position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:22;
+    width:62px;height:62px;border-radius:50%;padding:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    background:linear-gradient(145deg,#ea580c,#c2410c);
+    border:2px solid rgba(254,215,170,.75);
+    box-shadow:0 14px 32px rgba(234,88,12,.42),0 4px 12px rgba(0,0,0,.6);
+  }
+  #dealerFabBtn .fab-ico{font-size:20px;line-height:1}
+  #dealerFabBtn .fab-txt{font-size:9px;font-weight:900;letter-spacing:.2px;color:#fff}
+  #dealerFabBadge{
+    position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;
+    border-radius:999px;background:#10b981;color:#021c13;font-size:10.5px;font-weight:900;
+    display:flex;align-items:center;justify-content:center;border:2px solid #0d0f12;
+  }
+
+  #dockToggleBtn{
+    position:fixed;top:var(--sub-top);right:10px;z-index:16;
+    background:var(--panel);backdrop-filter:blur(14px);border:1px solid var(--line-strong);
+    border-radius:13px;padding:7px 11px;font-size:11.5px;box-shadow:0 10px 24px rgba(0,0,0,.45);
+  }
+  #rightDock{
+    position:fixed;top:calc(var(--sub-top) + 42px);right:10px;
+    bottom:calc(env(safe-area-inset-bottom) + 86px);
+    width:min(336px, calc(100vw - 20px));z-index:17;
+    display:flex;flex-direction:column;
+    background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border:1px solid var(--line);border-radius:20px;overflow:hidden;
+    box-shadow:0 22px 54px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.06);
+    transform:translateX(calc(100% + 24px));transition:transform .24s cubic-bezier(.22,1,.36,1);
+  }
+  #rightDock.open{transform:translateX(0)}
+  #dockNav{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:8px;
+    border-bottom:1px solid var(--line);background:rgba(13,15,18,.7);
+  }
+  #dockNav button{
+    padding:8px 4px;font-size:11px;border-radius:11px;background:transparent;
+    border-color:transparent;position:relative;color:var(--mut);box-shadow:none;
+  }
+  #dockNav button.on{
+    background:linear-gradient(180deg,rgba(249,115,22,.24),rgba(249,115,22,.10));
+    border-color:rgba(249,115,22,.52);color:#ffedd5;
+  }
+  .tab-badge{
+    position:absolute;top:1px;right:2px;background:#f97316;color:#fff;
+    border-radius:999px;padding:0 5px;font-size:9.5px;font-weight:900;
+  }
+  .dock-body{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:9px}
+  .page{display:none;flex-direction:column;gap:9px}
+  .page.on{display:flex}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:15px;padding:10px 11px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .up-tier-dots{display:flex;gap:5px;margin:6px 0}
+  .up-tier-dots span{flex:1;height:5px;border-radius:999px;background:rgba(255,255,255,.12)}
+  .up-tier-dots span.on{background:linear-gradient(90deg,#f97316,#10b981)}
+  .stamina-bar{height:6px;border-radius:999px;background:rgba(15,17,21,.95);overflow:hidden}
+  .stamina-bar i{display:block;height:100%;transition:width .2s ease}
+
+  #vp3dHotspotBtn{
+    position:fixed;z-index:12;transform:translate(-50%,-50%);
+    width:50px;height:50px;border-radius:50%;padding:0;font-size:21px;
+    background:linear-gradient(135deg,#ea580c,#f97316);color:#fff;
+    border:2px solid #fed7aa;box-shadow:0 0 0 6px rgba(249,115,22,.28),0 10px 22px rgba(0,0,0,.55);
+  }
+  .car-world-tag{
+    position:fixed;z-index:11;transform:translate(-50%,-100%);pointer-events:none;
+    background:rgba(15,17,21,.92);border:1px solid rgba(249,115,22,.45);
+    border-radius:11px;padding:4px 8px;min-width:96px;box-shadow:0 6px 18px rgba(0,0,0,.5);
+  }
+  .cwTop{display:flex;justify-content:space-between;gap:6px;font-size:10px;font-weight:800;color:#f4f4f5}
+  .cwTrack{height:4px;border-radius:999px;background:rgba(255,255,255,.14);margin-top:3px;overflow:hidden}
+  .cwFill{height:100%;width:0%;background:linear-gradient(90deg,#f97316,#10b981)}
+
+  #dealerFullModal{
+    position:fixed;inset:0;z-index:40;
+    background:rgba(11,13,16,.97);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    display:flex;flex-direction:column;
+    padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 14px);
+    overflow-y:auto;
+  }
+  #dealerFullModal[hidden]{display:none}
+  .dealer-modal-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding-bottom:10px;border-bottom:1px solid var(--line);
+  }
+  .dealer-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-top:12px}
+  @media (max-width:820px){.dealer-grid{grid-template-columns:1fr}}
+  #dealerMapContainer{
+    background:rgba(20,23,28,.95);border:1px solid var(--line);border-radius:16px;
+    padding:10px;min-height:210px;display:flex;align-items:center;justify-content:center;
+  }
+  #dealerMapContainer svg{width:100%;height:auto;max-height:290px}
+  .tr-land{fill:#1c2026;stroke:#f97316;stroke-width:2}
+  .city-pin{cursor:pointer}
+  .city-pin .dot{fill:#71717a;stroke:#14171c;stroke-width:2}
+  .city-pin.owned .dot{fill:#10b981}
+  .city-pin.hq .dot{fill:#f97316}
+  .city-pin.sel .dot{fill:#fb923c;stroke:#fff;stroke-width:2.5}
+  .city-pin .cname{fill:#f4f4f5;font-size:12px;font-weight:800;paint-order:stroke;stroke:#0d0f12;stroke-width:3px}
+  .city-cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:7px;margin-top:10px}
+  .city-mini-card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:8px 9px;cursor:pointer}
+  .city-mini-card.sel{border-color:#f97316;background:rgba(249,115,22,.16)}
+  .city-mini-card.owned{border-color:rgba(16,185,129,.42)}
+
+  .modal-backdrop{
+    position:fixed;inset:0;z-index:35;background:rgba(5,6,8,.84);
+    backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:14px;
+  }
+  .modal-backdrop[hidden]{display:none}
+  .modal-box{
+    width:min(480px,100%);max-height:90dvh;overflow-y:auto;
+    background:linear-gradient(180deg,#1a1e24,#111418);border:1px solid var(--line-strong);
+    border-radius:20px;padding:16px;
+    box-shadow:0 24px 60px rgba(0,0,0,.7);
+  }
+  .mini-sub-box{
+    background:rgba(13,15,18,.92);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;
+  }
+  .paint-panel{
+    position:relative;height:175px;border-radius:14px;margin-top:10px;
+    background:radial-gradient(circle at 50% 45%, var(--car-col, #2563eb) 0%, #14171c 86%);
+    border:1px solid var(--line);overflow:hidden;
+  }
+  .paint-panel-line{position:absolute;inset:16px;border:2px dashed rgba(255,255,255,.22);border-radius:12px;pointer-events:none}
+  .micron-dot{
+    position:absolute;transform:translate(-50%,-50%);min-width:56px;height:36px;
+    border-radius:999px;font-size:11px;font-weight:900;background:rgba(15,17,21,.92);
+    border:2px solid #f97316;
+  }
+  .micron-dot.done-ok{background:#059669;border-color:#a7f3d0;color:#fff}
+  .micron-dot.done-bad{background:#dc2626;border-color:#fecaca;color:#fff}
+  .obd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .obd-cell{padding:12px 6px;font-size:11.5px;border-radius:11px}
+  .obd-cell.cleared{background:rgba(16,185,129,.22);border-color:#10b981;color:#a7f3d0}
+  .obd-cell.fault{background:rgba(239,68,68,.24);border-color:#ef4444;color:#fecaca}
+  .under-board{
+    position:relative;height:185px;border-radius:14px;margin-top:10px;
+    background:#12151a;border:1px solid var(--line);overflow:hidden;
+  }
+  .axle-bar{position:absolute;left:22%;right:22%;top:50%;height:8px;background:#3f3f46;border-radius:4px;transform:translateY(-50%)}
+  .wheel-box{position:absolute;width:36px;height:48px;border-radius:8px;background:#27272a;border:2px solid #71717a}
+  .gauge-track{
+    position:relative;height:34px;border-radius:999px;background:#0d0f12;
+    border:1px solid var(--line);margin:12px 0;overflow:hidden;
+  }
+  .gauge-zone{position:absolute;top:0;bottom:0;background:rgba(16,185,129,.35);border-left:2px solid #34d399;border-right:2px solid #34d399}
+  .gauge-needle{position:absolute;top:-2px;bottom:-2px;width:4px;background:#f97316;box-shadow:0 0 12px #f97316;transform:translateX(-50%)}
+  .pendulum-stage{
+    position:relative;height:132px;border-radius:14px;background:#0d0f12;
+    border:1px solid var(--line);margin:12px 0;overflow:hidden;
+  }
+  .pendulum-center{
+    position:absolute;left:50%;top:10px;bottom:10px;width:2px;
+    background:rgba(16,185,129,.55);transform:translateX(-50%);
+  }
+  .pendulum-pivot{
+    position:absolute;left:50%;top:12px;width:12px;height:12px;border-radius:50%;
+    background:#f97316;transform:translate(-50%,-50%);z-index:2;
+  }
+  .pendulum-arm{
+    position:absolute;left:50%;top:12px;width:4px;height:88px;
+    background:linear-gradient(180deg,#f97316,#10b981);
+    transform-origin:top center;transform:translateX(-50%) rotate(0deg);
+  }
+  .pendulum-bob{
+    position:absolute;left:50%;top:96px;width:24px;height:24px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fed7aa,#ea580c);
+    border:2px solid #fff;transform:translate(-50%,-50%);
+    box-shadow:0 0 14px rgba(249,115,22,.65);
+  }
+  .volt-box{
+    background:#0d0f12;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;
+  }
+  .volt-readout{font-size:26px;font-weight:900;color:#fb923c;text-align:center;margin:6px 0}
+  .clamp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .gear-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+  .gear-slot{
+    padding:9px 4px;border-radius:10px;text-align:center;font-weight:900;font-size:12px;
+    background:rgba(24,27,32,.9);border:1px solid var(--line);color:var(--mut);
+  }
+  .gear-slot.done{background:rgba(16,185,129,.22);border-color:#10b981;color:#6ee7b7}
+  .gear-slot.cur{background:rgba(249,115,22,.22);border-color:#f97316;color:#ffedd5}
+
+  .paper{background:#f8fafc;color:#0f172a;border-radius:14px;padding:16px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+  .paper h3{margin:0 0 4px;font-size:16px;letter-spacing:.4px}
+  .pr{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #cbd5e1;font-size:12px}
+  .pr.ok span:last-child{color:#15803d;font-weight:700}
+  .pr.bad span:last-child{color:#be123c;font-weight:700}
+  .stamp{
+    margin:10px 0;padding:5px 10px;border:2.5px solid;border-radius:8px;
+    display:inline-block;font-weight:900;font-size:12.5px;transform:rotate(-3deg);
+  }
+
+  #toast{
+    position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:50;
+    transform:translate(-50%,16px);opacity:0;pointer-events:none;
+    background:rgba(20,23,28,.96);color:#f4f4f5;border:1px solid rgba(249,115,22,.5);
+    padding:9px 15px;border-radius:999px;font-size:12.5px;font-weight:700;
+    white-space:nowrap;box-shadow:0 12px 28px rgba(0,0,0,.55);transition:all .2s ease;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ===== MOBİL OYUN TEMASI ===== */
+  :root{--disp:"Lilita One","Baloo 2","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+    --bg:#0b0e13;--panel:rgba(22,27,36,.93);--card:rgba(36,43,57,.92);--line:rgba(255,255,255,.12)}
+  *{-webkit-touch-callout:none}
+  button{touch-action:manipulation}
+  button.pri,button.ok,button.warn,button.ghost{
+    font-family:var(--disp);font-weight:400;letter-spacing:.5px;font-size:13.5px;border:0;border-radius:14px;
+    padding:9px 14px;min-height:40px;text-shadow:0 2px 0 rgba(0,0,0,.3);color:#fff;
+    background:linear-gradient(180deg,var(--c1),var(--c2));
+    box-shadow:0 4px 0 var(--c3),0 8px 14px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.4);
+    transition:transform .08s,box-shadow .08s}
+  button.pri{--c1:#fdba74;--c2:#ea580c;--c3:#8a2c05}
+  button.ok{--c1:#4ade80;--c2:#16a34a;--c3:#0b6b30;color:#fff}
+  button.warn{--c1:#fca5a5;--c2:#dc2626;--c3:#7f1212}
+  button.ghost{--c1:#566274;--c2:#323b49;--c3:#161b23}
+  button.pri:active:not(:disabled),button.ok:active:not(:disabled),button.warn:active:not(:disabled),button.ghost:active:not(:disabled){
+    transform:translateY(3px);box-shadow:0 1px 0 var(--c3),0 3px 6px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.3)}
+  button:disabled{filter:grayscale(.8) brightness(.7);opacity:.7}
+  .hud-group{border:2px solid rgba(255,255,255,.14);border-radius:18px;
+    background:linear-gradient(180deg,rgba(40,48,63,.95),rgba(20,25,33,.95));
+    box-shadow:0 5px 0 rgba(0,0,0,.45),0 14px 26px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1)}
+  .brand-badge,.hud-stat b{font-family:var(--disp);font-weight:400}
+  .hud-stat b{font-size:15px}
+  #money:before{content:"🪙 "}
+  #money.bump{animation:bump .35s ease}
+  .xp{display:block;height:4px;width:46px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:2px}
+  .xp u{display:block;height:100%;width:0;background:linear-gradient(90deg,#fbbf24,#f97316);transition:width .4s}
+  #carProgressCard,#dockToggleBtn{border:2px solid rgba(255,255,255,.14);border-radius:16px;box-shadow:0 5px 0 rgba(0,0,0,.45),0 12px 24px rgba(0,0,0,.4)}
+  #dockToggleBtn{font-family:var(--disp);font-weight:400}
+  .prog-track{height:9px;border:0;background:rgba(0,0,0,.5)}
+  .card{border:2px solid rgba(255,255,255,.07);border-radius:16px;box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+  #rightDock{border:2px solid rgba(255,255,255,.14);border-radius:22px}
+  #dockNav button{font-family:var(--disp);font-weight:400;font-size:12px;border-radius:12px}
+  #dockNav button.on{background:linear-gradient(180deg,#fb923c,#ea580c);border-color:transparent;color:#fff;box-shadow:0 3px 0 #8a2c05}
+  .vp-cam-btn{font-family:var(--disp);font-weight:400}
+  .vp-cam-btn.on{background:linear-gradient(180deg,#fb923c,#ea580c);border-color:transparent;box-shadow:0 3px 0 #8a2c05;color:#fff}
+  #dealerFabBtn{border:3px solid #fed7aa;box-shadow:0 6px 0 #8a2c05,0 14px 26px rgba(0,0,0,.55)}
+  #dealerFabBtn .fab-txt{font-family:var(--disp);font-weight:400}
+  #vp3dHotspotBtn{animation:hot 1.3s ease-in-out infinite}
+  .modal-box{border:2px solid #fb923c;border-radius:24px;background:linear-gradient(180deg,#232a36,#12161d);animation:pop .32s cubic-bezier(.2,1.4,.4,1)}
+  .modal-box h3,.dealer-modal-head h2{font-family:var(--disp);font-weight:400;letter-spacing:.5px}
+  .modal-box button.pri,.modal-box button.warn{min-height:52px;font-size:15px}
+  .gauge-track{height:44px;border:2px solid rgba(255,255,255,.14);
+    background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,transparent 2px 10%),#0b0e13}
+  .gauge-needle{width:6px;border-radius:4px}
+  .micron-dot{min-height:44px}
+  #toast{font-family:var(--disp);font-weight:400;white-space:normal;text-align:center;max-width:calc(100vw - 28px);
+    border-radius:18px;border:2px solid #fb923c;box-shadow:0 5px 0 #8a2c05,0 14px 28px rgba(0,0,0,.5)}
+  body:not(.hud-in) :is(#topHud,#carProgressCard,#dockToggleBtn){opacity:0;transform:translateY(-36px);pointer-events:none}
+  body:not(.hud-in) :is(#vpCamBar,#dealerFabBtn){opacity:0;transform:translateY(50px);pointer-events:none}
+  :is(#topHud,#carProgressCard,#dockToggleBtn,#vpCamBar,#dealerFabBtn){transition:opacity .5s ease .2s,transform .7s cubic-bezier(.2,1.3,.3,1) .2s}
+  @media (max-width:700px){
+    #rightDock{top:auto;left:0;right:0;bottom:0;width:100%;height:64dvh;border-radius:26px 26px 0 0;border-bottom:0;
+      padding-bottom:env(safe-area-inset-bottom);transform:translateY(105%)}
+    #rightDock.open{transform:none}
+    #rightDock:before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.25);margin:8px auto 0}
+    body.dock-open :is(#vpCamBar,#dealerFabBtn){opacity:0;pointer-events:none}
+  }
+  @keyframes bump{50%{transform:scale(1.25);color:#fde68a}}
+  @keyframes pop{from{opacity:0;transform:scale(.85) translateY(20px)}}
+  @keyframes fabPulse{50%{transform:scale(1.06)}}
+  @keyframes hot{50%{box-shadow:0 0 0 12px rgba(249,115,22,.05),0 10px 22px rgba(0,0,0,.55)}}
+
+  /* ===== BAŞLANGIÇ MENÜSÜ ===== */
+  #startMenu{position:fixed;inset:0;z-index:100;overflow:hidden;display:flex;flex-direction:column;align-items:center;
+    justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 16px);
+    color:#fff;font-family:var(--disp);isolation:isolate;transition:opacity .6s ease}
+  #startMenu[hidden]{display:none}
+  #startMenu.leaving{opacity:0;pointer-events:none}
+  #startMenu.leaving .m-brand{transform:scale(1.2) translateY(-24px);transition:transform .6s ease}
+  #startMenu.leaving .m-bottom{transform:translateY(60px);transition:transform .6s ease}
+  #startMenu:not(.go) *{animation-play-state:paused!important}
+  .m-bg{position:absolute;inset:0;z-index:-2;background:
+    radial-gradient(90% 55% at 50% 38%,rgba(8,10,14,.45),transparent 70%),
+    linear-gradient(180deg,rgba(8,10,14,.78),rgba(8,10,14,.2) 32%,rgba(8,10,14,.35) 58%,rgba(8,10,14,.94))}
+  #startMenu.no-gl .m-bg{background:radial-gradient(circle at 25% 15%,rgba(234,88,12,.3),transparent 45%),
+    radial-gradient(circle at 80% 85%,rgba(16,185,129,.16),transparent 45%),linear-gradient(160deg,#090a0d,#151a22 55%,#0a0b0e)}
+  #menuFx{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+  .m-top{width:min(520px,100%);display:flex;justify-content:space-between;align-items:center;animation:fadeIn .6s .2s both}
+  .m-live{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;font-size:12px;letter-spacing:1.5px;
+    background:rgba(15,19,26,.75);border:2px solid rgba(255,255,255,.14);color:#fdba74}
+  .m-live i{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 10px #22c55e;animation:blink 1.6s infinite}
+  .m-brand{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%}
+  .m-emblem{width:clamp(84px,19vh,128px);height:auto;filter:drop-shadow(0 10px 24px rgba(249,115,22,.6));
+    animation:emDrop .9s cubic-bezier(.3,1.6,.5,1) .1s both}
+  .m-emblem .gear{transform-origin:50px 50px;animation:spin 16s linear infinite}
+  .m-title{display:flex;margin:12px 0 0;font-size:clamp(38px,12.6vw,78px);line-height:1;font-weight:400}
+  .m-title span{display:inline-block;color:#fff;-webkit-text-stroke:3px #1a0d04;paint-order:stroke fill;
+    text-shadow:0 3px 0 #fb923c,0 6px 0 #c2410c,0 9px 0 #7c2d12,0 18px 26px rgba(0,0,0,.7);
+    opacity:0;animation:letterIn .7s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(.45s + var(--i)*.06s)}
+  .m-ribbon{margin-top:14px;padding:5px;border-radius:12px;transform:rotate(-2deg);
+    background:repeating-linear-gradient(-45deg,#fbbf24 0 10px,#17130a 10px 20px);
+    box-shadow:0 6px 0 rgba(0,0,0,.5),0 0 24px rgba(251,191,36,.3);animation:ribIn .6s cubic-bezier(.2,1.4,.4,1) 1.1s both}
+  .m-ribbon b{display:block;padding:3px 26px;border-radius:8px;background:#17130a;color:#fbbf24;font-weight:400;
+    font-size:clamp(17px,5vw,26px);letter-spacing:8px;text-indent:8px;text-shadow:0 0 12px rgba(251,191,36,.6)}
+  .m-sign{margin-top:20px;max-width:92%;padding:9px 22px;border:2px solid #fb923c;border-radius:14px;
+    background:rgba(20,12,6,.72);color:#ffedd5;font-size:clamp(16px,4.8vw,22px);overflow-wrap:anywhere;
+    text-shadow:0 0 6px #f97316,0 0 18px #ea580c;box-shadow:0 0 20px rgba(249,115,22,.5),inset 0 0 14px rgba(249,115,22,.25);
+    animation:fadeIn .6s 1.4s both,neon 5s 2.2s infinite}
+  .m-sign[hidden],.m-stats[hidden]{display:none}
+  .m-stats{display:flex;gap:8px;margin-top:14px;animation:fadeIn .6s 1.6s both}
+  .m-stats div{min-width:64px;padding:6px 10px;border-radius:12px;background:rgba(15,19,26,.78);border:2px solid rgba(255,255,255,.12)}
+  .m-stats b{display:block;font-size:15px;font-weight:400;color:#fff}
+  .m-stats small{font-size:9.5px;letter-spacing:1px;color:#a1a1aa}
+  .m-bottom{width:min(420px,100%);display:flex;flex-direction:column;gap:12px}
+  .m-bottom>*{animation:riseIn .6s cubic-bezier(.2,1.2,.3,1) both}
+  .m-bottom>:nth-child(1){animation-delay:1.5s}.m-bottom>:nth-child(2){animation-delay:1.65s}.m-bottom>:nth-child(3){animation-delay:1.8s}
+  .m-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .m-ver{text-align:center;color:rgba(255,255,255,.4);font-size:11px;letter-spacing:1.5px}
+  .cb{position:relative;overflow:hidden;font-family:var(--disp);font-weight:400;letter-spacing:1px;border:0;border-radius:18px;
+    padding:0 18px;min-height:54px;font-size:17px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);
+    background:linear-gradient(180deg,var(--c1),var(--c2));
+    box-shadow:0 6px 0 var(--c3),0 12px 20px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.45);transition:transform .08s,box-shadow .08s}
+  .cb:active{transform:translateY(5px);box-shadow:0 1px 0 var(--c3),0 4px 8px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35)}
+  .cb.g{--c1:#4ade80;--c2:#16a34a;--c3:#0b6b30}.cb.o{--c1:#fdba74;--c2:#ea580c;--c3:#8a2c05}
+  .cb.d{--c1:#566274;--c2:#323b49;--c3:#12161d}.cb.r{--c1:#fca5a5;--c2:#dc2626;--c3:#7f1212}
+  .cb.ic{width:48px;min-height:48px;padding:0;font-size:21px;border-radius:50%}
+  .cb.play{min-height:74px;font-size:32px;letter-spacing:4px;border-radius:22px}
+  .sheet-back{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center;
+    background:rgba(5,6,9,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s}
+  .sheet-back.on{opacity:1;pointer-events:auto}
+  .sheet{width:min(520px,100%);padding:20px 18px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:14px;
+    background:linear-gradient(180deg,#252d3a,#151a22);border:2px solid rgba(251,146,60,.6);border-bottom:0;
+    border-radius:28px 28px 0 0;transform:translateY(105%);transition:transform .4s cubic-bezier(.2,1.1,.3,1)}
+  .sheet-back.on .sheet{transform:none}
+  .sheet p{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;color:#cbd5e1;line-height:1.4}
+  .sh-head{display:flex;justify-content:space-between;align-items:center}
+  .sh-head h2{margin:0;font-size:24px;font-weight:400;letter-spacing:1px}
+  .sheet .sh-head .cb{min-height:40px;width:40px;padding:0;font-size:16px;border-radius:50%}
+  .sheet .m-sign{margin:0;align-self:center;animation:none}
+  #shopNameInput{width:100%;height:56px;border:2px solid rgba(255,255,255,.18);border-radius:16px;padding:0 16px;text-align:center;
+    background:#0b0d10;color:#fff;font:400 20px var(--disp);outline:none;user-select:text;-webkit-user-select:text;transition:border .2s,box-shadow .2s}
+  #shopNameInput:focus{border-color:#f97316;box-shadow:0 0 0 4px rgba(249,115,22,.2)}
+  #shopNameInput.shake{animation:shake .4s}
+  .sg-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .sg-row button{font-family:var(--disp);font-weight:400;font-size:13px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.07);
+    border:2px solid rgba(255,255,255,.14);box-shadow:none}
+  .sheet .cb{min-height:60px;font-size:22px}
+  .sheet .m-row .cb{min-height:54px;font-size:18px}
+  #loader{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+    background:radial-gradient(circle at 50% 40%,#1c222c,#090b0f 70%);transition:opacity .55s ease,transform .55s ease}
+  #loader.out{opacity:0;transform:scale(1.08);pointer-events:none}
+  #loader .m-emblem{animation:none;width:110px}
+  #loader .gear{animation-duration:3s}
+  .ld-bar{width:min(260px,70vw);height:14px;border-radius:99px;padding:2px;background:#0b0d10;border:2px solid rgba(255,255,255,.15)}
+  .ld-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#fbbf24,#f97316);transition:width .15s;box-shadow:0 0 12px rgba(249,115,22,.7)}
+  #ldText{font-size:14px;letter-spacing:2px;color:#a1a1aa}
+  #startMenu.quick :is(.m-top,.m-emblem,.m-title span,.m-ribbon,.m-stats,.m-row,.m-ver){animation-delay:0s!important;animation-duration:.35s!important}
+  #startMenu.quick :is(.m-sign,.play){animation-delay:0s,0s!important}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes fadeIn{from{opacity:0}}
+  @keyframes riseIn{from{opacity:0;transform:translateY(46px)}}
+  @keyframes emDrop{from{opacity:0;transform:translateY(-120px) scale(.4) rotate(-40deg)}}
+  @keyframes letterIn{from{opacity:0;transform:translateY(-70px) scale(1.7) rotate(-14deg)}to{opacity:1}}
+  @keyframes ribIn{from{opacity:0;transform:rotate(-2deg) scaleX(0)}}
+  @keyframes blink{50%{opacity:.35}}
+  @keyframes neon{0%,18%,22%,62%,66%,100%{opacity:1}20%,64%{opacity:.55}}
+  @keyframes sweep{0%{left:-60%}35%,100%{left:140%}}
+  @keyframes playPulse{50%{transform:scale(1.04)}}
+  @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  @media (prefers-reduced-motion:reduce){#startMenu *,#dealerFabBtn,#vp3dHotspotBtn{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Oto Ekspertiz">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Oto Ekspertiz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="3D Oto Ekspertiz işletme simülasyonu.">
+
+</head>
+<body>
+
+<div id="stageWrap">
+  <canvas id="main3dCanvas"></canvas>
+</div>
+
+<div id="startMenu">
+  <div class="m-bg"></div><canvas id="menuFx"></canvas>
+  <div class="m-top">
+    <div class="m-live"><i></i> 3D SİMÜLASYON</div>
+    <button id="soundToggleBtn" class="cb d ic" onclick="toggleGameSound()" aria-label="Ses">🔊</button>
+  </div>
+  <div class="m-brand">
+    <svg class="m-emblem" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdba74"/><stop offset="1" stop-color="#ea580c"/></linearGradient></defs>
+      <g class="gear"><circle cx="50" cy="50" r="40" fill="none" stroke="url(#eg)" stroke-width="12" stroke-dasharray="5.7 5.7"/><circle cx="50" cy="50" r="35" fill="#1b2029" stroke="url(#eg)" stroke-width="5"/></g>
+      <circle cx="46" cy="46" r="15" fill="rgba(34,197,94,.15)" stroke="#fff" stroke-width="5"/><path d="M57 57 L72 72" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+      <path d="M39 47 l5 5 9-11" fill="none" stroke="#4ade80" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1 class="m-title" aria-label="Ekspertiz"><span style="--i:0">E</span><span style="--i:1">K</span><span style="--i:2">S</span><span style="--i:3">P</span><span style="--i:4">E</span><span style="--i:5">R</span><span style="--i:6">T</span><span style="--i:7">İ</span><span style="--i:8">Z</span></h1>
+    <div class="m-ribbon"><b>MERKEZİ</b></div>
+    <div class="m-sign" id="menuSign" hidden><span id="menuSignText"></span></div>
+    <div class="m-stats" id="menuStats" hidden>
+      <div><b id="msLvl">1</b><small>SEVİYE</small></div><div><b id="msCash">₺0</b><small>KASA</small></div>
+      <div><b id="msBr">1</b><small>ŞUBE</small></div><div><b id="msDone">0</b><small>RAPOR</small></div>
+    </div>
+  </div>
+  <div class="m-bottom">
+    <button id="playGameBtn" class="cb g play" onclick="onPlay()"><span id="playLabel">OYNA</span></button>
+    <div class="m-row">
+      <button class="cb o" onclick="openNameSheet(false)">🪧 Tabela</button>
+      <button class="cb d" onclick="openSheet('resetSheet')">↺ Sıfırla</button>
+    </div>
+    <small class="m-ver">OTO EKSPERTİZ 3D</small>
+  </div>
+
+  <div class="sheet-back" id="nameSheet"><div class="sheet">
+    <div class="sh-head"><h2>TABELANI SEÇ</h2><button class="cb d" onclick="closeSheet('nameSheet')" aria-label="Kapat">✕</button></div>
+    <div class="m-sign"><span id="signPreviewText">EKSPERTİZ MERKEZİ</span></div>
+    <input id="shopNameInput" maxlength="24" autocomplete="off" placeholder="İşletme adını yaz" />
+    <div class="sg-row" id="sgRow"></div>
+    <button id="nameGo" class="cb g" onclick="submitName()">BAŞLA!</button>
+  </div></div>
+
+  <div class="sheet-back" id="resetSheet"><div class="sheet">
+    <div class="sh-head"><h2>İLERLEME SİLİNSİN Mİ?</h2></div>
+    <p>Kasa, geliştirmeler, ustalar ve bayiler sıfırlanır. Bu işlem geri alınamaz.</p>
+    <div class="m-row"><button class="cb d" onclick="closeSheet('resetSheet')">Vazgeç</button><button class="cb r" onclick="doReset()">Evet, sil</button></div>
+  </div></div>
+
+  <div id="loader">
+    <svg class="m-emblem" viewBox="0 0 100 100" aria-hidden="true"><g class="gear"><circle cx="50" cy="50" r="40" fill="none" stroke="url(#eg)" stroke-width="12" stroke-dasharray="5.7 5.7"/><circle cx="50" cy="50" r="35" fill="#1b2029" stroke="url(#eg)" stroke-width="5"/></g>
+      <circle cx="46" cy="46" r="15" fill="none" stroke="#fff" stroke-width="5"/><path d="M57 57 L72 72" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>
+    <div class="ld-bar"><i id="ldFill"></i></div><div id="ldText">YÜKLENİYOR</div>
+  </div>
+</div>
+
+<header id="topHud">
+  <div class="hud-group">
+    <div class="brand-badge" id="hudShopTitle" onclick="openRenameShop()" title="Tabela adını düzenle">🛠️ EKSPERTİZ</div>
+    <div class="hud-stat"><span>KASA</span><b id="money" class="num">₺0</b></div>
+    <div class="hud-stat"><span>SEVİYE</span><b id="lvl" class="num">1</b><i class="xp"><u id="xpFill"></u></i></div>
+    <div class="hud-stat"><span>PUAN</span><b id="rate" class="num">3.0</b></div>
+    <span class="pill info num" id="gameClockBadge">☀️ 09:00</span>
+  </div>
+  <div class="hud-group">
+    <span class="pill ok num" id="flow">1/5 Lift</span>
+    <span class="pill info num" id="queueCount">0/1</span>
+    <span class="pill warn num" id="autoSpawnTimerBadge">⏱ 02:00</span>
+  </div>
+</header>
+
+<div id="carProgressCard">
+  <div class="row">
+    <b id="carProgressTitle" style="font-size:12.5px">Lift 1 · Araç Bekleniyor</b>
+    <span class="pill info num" id="carProgressStepText">0/0</span>
+  </div>
+  <div class="prog-track"><div class="prog-fill" id="carProgressBarFill"></div></div>
+  <div class="s mut" id="carProgressSub">Araç gelince 🪛 tornavida ile kontrol et.</div>
+</div>
+
+<button id="dockToggleBtn" onclick="toggleDock()">☰ Panel</button>
+
+<aside id="rightDock" class="open">
+  <nav id="dockNav">
+    <button class="on" data-tab="tabOps">📋 İşler <span class="tab-badge" id="reportTabBadge" hidden>0</span></button>
+    <button data-tab="tabUp">⚙️ Geliştir</button>
+    <button data-tab="tabStaff">👷 Usta</button>
+    <button data-tab="tabDealer">🚘 Galeri</button>
+  </nav>
+
+  <div class="dock-body">
+    <section id="tabOps" class="page on">
+      <div class="row"><b>Teslim Raporları</b><span class="s mut">Masadan ver</span></div>
+      <div id="dockReportsSection"></div>
+
+      <div class="row" style="margin-top:4px"><b>Reklam & Müşteri</b><span class="pill info num" id="adStatusPill">Oda Sv.0/4</span></div>
+      <div id="dockAdsSection"></div>
+
+      <div class="row" style="margin-top:4px"><b>Usta Kondisyonu</b></div>
+      <div id="dockWorkersSection"></div>
+
+      <div class="row" style="margin-top:4px"><b>Aktif Liftler</b></div>
+      <div id="dockLiftsSection"></div>
+
+      <div class="row" style="margin-top:4px"><b>Park Sırası</b></div>
+      <div id="dockQueueSection"></div>
+    </section>
+
+    <section id="tabUp" class="page">
+      <div id="upList"></div>
+    </section>
+
+    <section id="tabStaff" class="page">
+      <div class="row"><b>Lift Kadrosu</b><span class="pill ok num" id="staffCount">0 Usta</span></div>
+      <div id="liftStaffGrid"></div>
+    </section>
+
+    <section id="tabDealer" class="page">
+      <div id="dGate" class="card">
+        <b>Oto Galeri Lisansı Gerekli</b>
+        <p class="s mut" style="margin:4px 0 0">Geliştir sekmesinden "Oto Galeri & Stok Kapasitesi" kademe 1'i aç.</p>
+      </div>
+      <div id="dArea" hidden>
+        <div class="row" style="margin-bottom:6px">
+          <b>Stok: <span id="stockCap" class="num">0/2</span></b>
+          <button class="ghost" style="padding:5px 8px;font-size:11px" onclick="refreshMarket()">Yenile (₺400)</button>
+        </div>
+        <div id="stock" style="margin-bottom:8px"></div>
+        <b style="display:block;margin-bottom:6px">İkinci El Pazarı</b>
+        <div id="market"></div>
+      </div>
+    </section>
+  </div>
+</aside>
+
+<div id="vpCamBar"></div>
+
+<button id="dealerFabBtn" onclick="openDealerModal()" aria-label="Bayi Ağı">
+  <span class="fab-ico">🗺️</span>
+  <span class="fab-txt">BAYİ AĞI</span>
+  <span id="dealerFabBadge" class="num">1</span>
+</button>
+
+<button id="vp3dHotspotBtn" hidden onclick="window.__triggerHotspotTap()">🪛</button>
+<div id="carWorldProgressTag" class="car-world-tag" hidden>
+  <div class="cwTop"><span class="cwLabel"></span><span class="cwPct num">0%</span></div>
+  <div class="cwTrack"><div class="cwFill"></div></div>
+</div>
+
+<div id="dealerFullModal" hidden>
+  <div class="dealer-modal-head">
+    <div>
+      <div class="row" style="justify-content:flex-start;gap:8px">
+        <h2 style="margin:0;font-size:17px">🗺️ Türkiye Bayi Ağı</h2>
+        <span class="pill ok num" id="branchCountPill">1 / 12 İl</span>
+        <span class="pill warn num" id="branchDailyPill">+₺0/gün</span>
+      </div>
+      <div class="s mut" style="margin-top:2px">Kasa: <b id="dealerCashPill" class="good num">₺0</b> · Şube açarak gelir ve ekspertiz bonusunu büyüt.</div>
+    </div>
+    <button class="ghost" onclick="closeDealerModal()">✕ Kapat</button>
+  </div>
+
+  <div class="dealer-grid">
+    <div>
+      <div id="dealerMapContainer"></div>
+      <div class="city-cards-grid" id="dealerCityCards"></div>
+    </div>
+    <div id="dealerCityPanel"></div>
+  </div>
+</div>
+
+<div id="inspectModal" class="modal-backdrop" hidden>
+  <div class="modal-box" id="inspectBox"></div>
+</div>
+
+<div id="paperWrap" class="modal-backdrop" hidden>
+  <div class="modal-box">
+    <div class="paper" id="paper"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const R = () => Math.random();
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+const safeStore = (() => {
+  const mem = {};
+  return {
+    getItem(k){ try{ return window.localStorage.getItem(k); }catch(_){ return mem[k] || null; } },
+    setItem(k,v){ try{ window.localStorage.setItem(k,v); }catch(_){ mem[k] = v; } },
+    removeItem(k){ try{ window.localStorage.removeItem(k); }catch(_){ delete mem[k]; } }
+  };
+})();
+
+let audioCtx = null;
+let gameSoundEnabled = safeStore.getItem("otoTycoonSound") !== "off";
+let shopName = (safeStore.getItem("otoTycoonShopName") || "").trim();
+let shopNameConfirmed = safeStore.getItem("otoTycoonShopConfirmed") === "1" && shopName.length >= 2;
+let gameStarted = false;
+
+function playSfx(type){
+  if(type === "click") buzz(6);
+  if(!gameSoundEnabled) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    if(type === "cash"){ o.frequency.setValueAtTime(660, now); o.frequency.exponentialRampToValueAtTime(990, now + 0.14); g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16); o.start(now); o.stop(now + 0.17); }
+    else if(type === "done"){ o.frequency.setValueAtTime(523, now); o.frequency.setValueAtTime(784, now + 0.08); g.gain.setValueAtTime(0.07, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.2); o.start(now); o.stop(now + 0.21); }
+    else { o.frequency.setValueAtTime(420, now); g.gain.setValueAtTime(0.05, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.06); o.start(now); o.stop(now + 0.07); }
+  }catch(_){}
+}
+
+/* ===== MENÜ & OYUN AKIŞI ===== */
+let dispCash = null, menuMode = true, pausedAt = 0, hasStartedOnce = false, nameThenPlay = false, camTw = null;
+const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(_){} };
+const SHOP_IDEAS = ["Yıldız Ekspertiz","Usta Oto Expert","Güven Ekspertiz","Turbo Ekspertiz","Anadolu Oto"];
+const FX = { P:[], W:0, H:0, d:1, raf:0 };
+
+(() => { // yalnızca seçili listelerde aynı HTML'i tekrar yazma (dokunuşların iptal olmasını önler)
+  const KEEP = new Set(["dealerMapContainer","dealerCityPanel","dealerCityCards","upList","liftStaffGrid","market","stock","dockReportsSection","dockAdsSection","dockWorkersSection","dockLiftsSection","dockQueueSection","vpCamBar"]);
+  const d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+  Object.defineProperty(Element.prototype, "innerHTML", { get: d.get, configurable: true,
+    set(v){ if(this.id && KEEP.has(this.id)){ if(this._lh === v) return; this._lh = v; } d.set.call(this, v); } });
+})();
+
+function updateShopNamePreview(){
+  const i = $("shopNameInput"), p = $("signPreviewText");
+  if(p) p.textContent = (i && i.value.trim()) || "EKSPERTİZ MERKEZİ";
+}
+function applyShopNameToHud(){
+  const b = $("hudShopTitle");
+  if(b) b.textContent = `🛠️ ${(shopName || "EKSPERTİZ").toLocaleUpperCase("tr-TR")}`;
+}
+function refreshMenu(){
+  const has = shopNameConfirmed && shopName;
+  $("menuSign").hidden = !has; $("menuStats").hidden = !has;
+  if(has){
+    $("menuSignText").textContent = shopName.toLocaleUpperCase("tr-TR");
+    $("msLvl").textContent = G.level; $("msCash").textContent = fmt(G.cash);
+    $("msBr").textContent = G.branches.length; $("msDone").textContent = G.done;
+  }
+  const cont = has && (hasStartedOnce || G.done > 0 || G.cash > 0 || G.level > 1 || uLvl("lifts") > 0);
+  $("playLabel").textContent = cont ? "DEVAM ET" : "OYNA";
+  const sb = $("soundToggleBtn"); if(sb) sb.textContent = gameSoundEnabled ? "🔊" : "🔇";
+}
+function openSheet(id){ $(id).classList.add("on"); playSfx("click"); }
+function closeSheet(id){ $(id).classList.remove("on"); playSfx("click"); const i = $("shopNameInput"); if(i) i.blur(); }
+function openNameSheet(play){
+  nameThenPlay = !!play;
+  $("shopNameInput").value = shopName; updateShopNamePreview();
+  $("nameGo").textContent = (play && !hasStartedOnce) ? "BAŞLA!" : "KAYDET";
+  openSheet("nameSheet");
+  setTimeout(() => { if($("nameSheet").classList.contains("on")) $("shopNameInput").focus(); }, 420);
+}
+function onPlay(){ shopNameConfirmed ? beginGame() : openNameSheet(true); }
+function confirmShopName(){
+  const inp = $("shopNameInput"), v = (inp ? inp.value : "").trim().replace(/\s+/g, " ");
+  if(v.length < 2){
+    toast("En az 2 karakterlik işletme adı yaz.");
+    inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); buzz([30, 40, 30]);
+    return false;
+  }
+  shopName = v.slice(0, 24); shopNameConfirmed = true;
+  safeStore.setItem("otoTycoonShopName", shopName); safeStore.setItem("otoTycoonShopConfirmed", "1");
+  applyShopNameToHud();
+  if(main3D){ main3D.curMaxLifts = -1; main3D.rebuildBuildingAndLifts(liftCount()); }
+  return true;
+}
+function submitName(){
+  if(!confirmShopName()) return;
+  closeSheet("nameSheet"); refreshMenu();
+  if(nameThenPlay) beginGame();
+}
+function showMenu(){
+  if(!menuMode){ pausedAt = Date.now(); gameStarted = false; }
+  menuMode = true;
+  const m = $("startMenu"); m.classList.remove("leaving"); m.classList.add("quick","go"); m.hidden = false;
+  refreshMenu(); startMenuFx(); buzz(8);
+}
+function openRenameShop(){ playSfx("click"); showMenu(); }
+function beginGame(){
+  if(!shopNameConfirmed){ openNameSheet(true); return; }
+  const m = $("startMenu"); if(m.classList.contains("leaving")) return;
+  if(pausedAt){ // menüde geçen süre iş sürelerinden düşülmesin
+    const d = Date.now() - pausedAt; nextAutoSpawnAt += d;
+    if(G.adCooldownUntil) G.adCooldownUntil += d;
+    G.bays.forEach(j => { if(j && j.end) j.end += d; });
+    pausedAt = 0;
+  }
+  if(!G.firstCarGiven && !G.bays[0] && G.queue.length === 0){
+    G.firstCarGiven = true;
+    seat(0, { id: Date.now() + Math.floor(R()*9999), m: Math.floor(R()*M.length), type: "basic" });
+    spawn(true, false);
+    nextAutoSpawnAt = Date.now() + getAutoSpawnIntervalMs(); render();
+  }
+  hasStartedOnce = true; last = Date.now(); gameStarted = true; menuMode = false;
+  safeStore.setItem("otoTycoonShopConfirmed", "1");
+  playSfx("done"); buzz([18, 40, 18]);
+  m.classList.add("leaving"); document.body.classList.add("hud-in");
+  tweenCamToOverview();
+  setTimeout(() => { if(m.classList.contains("leaving")){ m.hidden = true; stopMenuFx(); } }, 650);
+}
+function toggleGameSound(){
+  gameSoundEnabled = !gameSoundEnabled; safeStore.setItem("otoTycoonSound", gameSoundEnabled ? "on" : "off");
+  refreshMenu(); if(gameSoundEnabled) playSfx("click");
+}
+function resetShopConfirm(){ openSheet("resetSheet"); }
+function doReset(){
+  safeStore.removeItem(KEY); safeStore.removeItem("otoTycoonShopName"); safeStore.removeItem("otoTycoonShopConfirmed");
+  shopName = ""; shopNameConfirmed = false; hasStartedOnce = false; dispCash = null;
+  G = init(); mkMarket();
+  nextAutoSpawnAt = Date.now() + getAutoSpawnIntervalMs(); pausedAt = Date.now(); gameMinutes = 9 * 60;
+  [1,2,3,4].forEach(b => { WORKER_STAMINA[b] = [100,100,100]; WORKER_RESTING[b] = [false,false,false]; WORKER_PACE[b] = []; });
+  activeMini = null; $("inspectModal").hidden = true; $("paperWrap").hidden = true;
+  if(main3D){ main3D.curMaxLifts = -1; main3D.rebuildBuildingAndLifts(liftCount()); }
+  applyShopNameToHud(); render(); closeSheet("resetSheet"); refreshMenu(); toast("Kayıt sıfırlandı."); buzz([20, 30, 20]);
+}
+
+/* kamera: menüde sinematik dönüş, oyuna girerken yumuşak geçiş */
+function menuCamStep(s){
+  const c = liftCount(), mid = (-10.5 + (c === 1 ? 2.5 : LIFT_X_POS[c - 1] + 5)) / 2;
+  camOrbit = { theta: -.35 + Math.sin(s * .22) * .55, phi: .9 + Math.sin(s * .17) * .05,
+    radius: (c === 1 ? 22 : 26 + c * 2.2) + Math.sin(s * .13) * 1.5, targetX: mid, targetY: 1.5, targetZ: 2 };
+}
+function tweenCamToOverview(){
+  const from = Object.assign({}, camOrbit); set3DCam(camPreset || "overview");
+  const to = Object.assign({}, camOrbit); camOrbit = Object.assign({}, from);
+  camTw = { from, to, t0: performance.now(), d: 1600 };
+}
+function stepCamTw(now){
+  if(!camTw) return;
+  const k = Math.min(1, (now - camTw.t0) / camTw.d), e = k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3) / 2, o = {};
+  for(const key in camTw.to) o[key] = camTw.from[key] + (camTw.to[key] - camTw.from[key]) * e;
+  camOrbit = o; if(k >= 1) camTw = null;
+}
+
+/* kıvılcım efekti */
+function fxResize(){
+  const c = $("menuFx"); if(!c) return;
+  FX.d = Math.min(2, window.devicePixelRatio || 1);
+  c.width = FX.W = innerWidth * FX.d; c.height = FX.H = innerHeight * FX.d;
+}
+function fxSpawn(init){
+  const d = FX.d;
+  return { x: Math.random() * FX.W, y: init ? Math.random() * FX.H : FX.H + 10, r: (Math.random() * 2 + .8) * d,
+    v: (Math.random() * .7 + .3) * d, dx: (Math.random() - .5) * .4 * d, a: Math.random() * .6 + .3, t: Math.random() * 6 };
+}
+function startMenuFx(){
+  if(FX.raf) return; fxResize();
+  FX.P = Array.from({ length: IS_MOB ? 26 : 44 }, () => fxSpawn(true));
+  const c = $("menuFx"), x = c.getContext("2d");
+  const loop = () => {
+    FX.raf = requestAnimationFrame(loop);
+    x.clearRect(0, 0, FX.W, FX.H); x.globalCompositeOperation = "lighter";
+    FX.P.forEach((p, i) => {
+      p.y -= p.v; p.t += .03; p.x += p.dx + Math.sin(p.t) * .35; if(p.y < -10) FX.P[i] = p = fxSpawn(false);
+      const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+      g.addColorStop(0, `rgba(255,170,70,${p.a})`); g.addColorStop(1, "rgba(249,115,22,0)");
+      x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, p.r * 4, 0, 6.283); x.fill();
+    });
+  };
+  loop();
+}
+function stopMenuFx(){ cancelAnimationFrame(FX.raf); FX.raf = 0; }
+
+function runLoader(){
+  const f = $("ldFill"), t = $("ldText"), msgs = ["ATÖLYE KURULUYOR","LİFTLER HAZIRLANIYOR","MİKRON CİHAZI ISINIYOR","HAZIR!"];
+  let p = 0;
+  const iv = setInterval(() => {
+    p = Math.min(100, p + Math.random() * 9 + 5); f.style.width = p + "%";
+    t.textContent = msgs[Math.min(3, Math.floor(p / 100 * 4))];
+    if(p >= 100){
+      clearInterval(iv);
+      setTimeout(() => { const l = $("loader"); l.classList.add("out"); $("startMenu").classList.add("go"); setTimeout(() => l.remove(), 600); }, 350);
+    }
+  }, 110);
+}
+function toggleDock(){ $("rightDock").classList.toggle("open"); syncDockUI(); playSfx("click"); }
+function syncDockUI(){
+  const o = $("rightDock").classList.contains("open");
+  document.body.classList.toggle("dock-open", o); $("dockToggleBtn").textContent = o ? "✕ Kapat" : "☰ Panel";
+}
+
+
+const CITIES = [
+  {id:"ant", plate:"07", name:"Antalya",   x:330, y:315, cost:0,      daily:0,     bonus:0, desc:"Ana merkez ekspertiz şubesi."},
+  {id:"ist", plate:"34", name:"İstanbul",  x:215, y:105, cost:450000, daily:48000, bonus:7, desc:"En büyük metropol pazar ve kurumsal filo merkezi."},
+  {id:"ank", plate:"06", name:"Ankara",    x:445, y:165, cost:320000, daily:34000, bonus:5, desc:"Başkent ikinci el binek ve kamu-kurumsal araçlar."},
+  {id:"izm", plate:"35", name:"İzmir",     x:165, y:235, cost:280000, daily:29500, bonus:5, desc:"Ege bölgesi yüksek hacimli ekspertiz merkezi."},
+  {id:"brs", plate:"16", name:"Bursa",     x:245, y:155, cost:195000, daily:21000, bonus:4, desc:"Otomotiv ve sanayi kenti yoğun araç trafiği."},
+  {id:"koc", plate:"41", name:"Kocaeli",   x:268, y:116, cost:185000, daily:19500, bonus:3, desc:"Marmara geçiş hattı ticari ve binek araçlar."},
+  {id:"kon", plate:"42", name:"Konya",     x:395, y:248, cost:155000, daily:16500, bonus:3, desc:"İç Anadolu geniş ikinci el ticaret noktası."},
+  {id:"ada", plate:"01", name:"Adana",     x:535, y:285, cost:165000, daily:17500, bonus:3, desc:"Çukurova bölgesel ekspertiz ve galeri ağı."},
+  {id:"mer", plate:"33", name:"Mersin",    x:475, y:305, cost:140000, daily:14500, bonus:2, desc:"Liman ve sahil hattı araç sirkülasyonu."},
+  {id:"gaz", plate:"27", name:"Gaziantep", x:635, y:282, cost:175000, daily:18500, bonus:3, desc:"Güneydoğu ticari ve binek araç pazarı."},
+  {id:"esk", plate:"26", name:"Eskişehir",  x:322, y:168, cost:130000, daily:13500, bonus:2, desc:"Üniversite ve demiryolu hattı binek pazarı."},
+  {id:"trb", plate:"61", name:"Trabzon",   x:732, y:118, cost:145000, daily:15000, bonus:2, desc:"Karadeniz sahil hattı bölgesel şubesi."}
+];
+
+const M = [
+  ["vw","C-Sınıfı Hatchback",2020,"hatch","#2563eb",235000,1,-5,  {hp:"130 HP", tork:"250 Nm", fuel:"Benzin", gear:"7 İleri DSG", seg:"C-Premium"}],
+  ["bmw","Makam Sedan",2018,"sedan","#1e293b",385000,3,-8,         {hp:"190 HP", tork:"400 Nm", fuel:"Dizel", gear:"8 İleri Otomatik", seg:"D-Premium"}],
+  ["hyundai","Geniş Touring Wagon",2021,"wagon","#059669",290000,-2,1, {hp:"136 HP", tork:"320 Nm", fuel:"Hibrit", gear:"7 İleri Otomatik", seg:"D-Station"}],
+  ["bmw","Spor Coupe Sedan",2022,"sedan","#dc2626",460000,4,-6,    {hp:"258 HP", tork:"400 Nm", fuel:"Benzin", gear:"8 İleri Sport", seg:"E-Sport"}],
+  ["vw","Executive Uzun Sedan",2021,"sedan","#475569",415000,1,-3, {hp:"150 HP", tork:"360 Nm", fuel:"Dizel", gear:"7 İleri DSG", seg:"D-Executive"}],
+  ["opel","Turkuaz Urban Hatch",2020,"hatch","#0284c7",215000,0,3, {hp:"110 HP", tork:"230 Nm", fuel:"Benzin", gear:"6 İleri Otomatik", seg:"C-Hatchback"}]
+];
+
+const P = {
+  basic:{fee:900,n:"Standart Paket",steps:["Kaporta ve boya","Motor mekaniği","OBD hızlı tarama","Akü ve elektrik","Lastik ve fren"]},
+  full:{fee:1400,n:"Detaylı Paket",steps:["Kaporta ve boya ölçümü","Motor mekaniği","OBD arıza taraması","Alt takım","Akü ve şarj","Lastik ve fren testi","Yol testi"]},
+  premium:{fee:2100,n:"Premium Paket",steps:["Kaporta ve boya ölçümü","Motor mekaniği","OBD detaylı tarama","Alt takım","Akü ve elektrik","Lastik ve fren testi","Şanzıman","Yol testi","Detaylı rapor"]}
+};
+
+const ZN = {
+  Kaporta:[48,54,"Kaporta & Boya Mikron",50],
+  Motor:[78,52,"Motor & Dyno Testi",74],
+  OBD:[58,42,"OBD Beyin Taraması",57],
+  Alt:[50,74,"Alt Takım & Lift",45],
+  Akü:[84,56,"Akü & Voltaj Ölçümü",79],
+  Elektrik:[84,56,"Akü & Voltaj Ölçümü",79],
+  Lastik:[76,72,"Fren & Süspansiyon",69],
+  "Şanzıman":[36,72,"Şanzıman & Kavrama",38],
+  Yol:[24,68,"Yol & Rot Balans",52],
+  "Detaylı":[22,54,"Tramer & Şasi Kontrol",25]
+};
+
+const FT = {
+  Kaporta:["Sağ ön çamurluk boyalı (340 µm)","Tavanda lokal macun & boya (620 µm)","Sol arka kapı boyalı (410 µm)"],
+  Motor:["Karterde yağ terlemesi","Dyno güç kaybı (%18) ve triger sesi"],
+  OBD:["EGR valfi arıza kodu (P0401)","Enjektör yakıt sapma hatası (P0204)"],
+  Alt:["Sağ rot başında boşluk tespit edildi","Ön sağ amortisörde yağ kaçağı"],
+  Akü:["Akü marş kapasitesi zayıf (%48)","Alternatör şarj voltajı düşük"],
+  Elektrik:["Akü marş kapasitesi zayıf (%48)","Alternatör şarj voltajı düşük"],
+  Lastik:["Ön fren balatası kritik sınırda","Arka fren diskinde salgılanma"],
+  "Şanzıman":["2-3 vites geçişlerinde vuruntu"],
+  Yol:["Direksiyon sağa çekiyor (rot bozuk)"],
+  "Detaylı":["Şasi podye ucunda işlem izi"]
+};
+
+const UPGRADE_DEFS = [
+  {
+    id:"lifts",
+    n:"Oda & Park Büyütme (Başlangıç 1 · Maks. 5)",
+    tiers:[
+      {p:4500, d:"Büyütme 1: Salon genişler, 2. lift ve 2. park alanı açılır."},
+      {p:12000, d:"Büyütme 2: Salon genişler, 3. lift ve 3. park alanı açılır."},
+      {p:26000, d:"Büyütme 3: 4. ekspertiz lifti ve 4. park cebi açılır."},
+      {p:52000, d:"Büyütme 4 (MAX): Tam kapasite 5 lift/park (+%15 gelir)."}
+    ]
+  },
+  {
+    id:"paint",
+    n:"Boya & Kaporta Mikron Sistemi",
+    tiers:[
+      {p:1800, d:"Kademe 1: Dijital Mikron Cihazı (+%4 ücret bonusu)."},
+      {p:4500, d:"Kademe 2: Çift Sensörlü Pro Mikron (+%8 ücret bonusu)."},
+      {p:11000, d:"Kademe 3: Manuel boya testinde 3 nokta ölçüm (+%13 bonus)."},
+      {p:24000, d:"Kademe 4: Ultrasonik Kalınlık Ölçer (+%18 bonus)."}
+    ]
+  },
+  {
+    id:"full",
+    n:"Motor & Dyno Test Ünitesi",
+    tiers:[
+      {p:2500, d:"Kademe 1: Detaylı Paket (₺1.400) müşterilerinin kilidini açar."},
+      {p:6500, d:"Kademe 2: 2WD Dinamometre Tamburu (+%6 gelir bonusu)."},
+      {p:15000, d:"Kademe 3: Yüksek Tork Dyno (+%12 gelir bonusu)."},
+      {p:32000, d:"Kademe 4: 4x4 Senkronize Dyno Hattı (+%18 bonus)."}
+    ]
+  },
+  {
+    id:"obd",
+    n:"OBD & Elektronik Arıza İstasyonu",
+    tiers:[
+      {p:2200, d:"Kademe 1: Premium Paket için gereken beyin tarama cihazı."},
+      {p:6000, d:"Kademe 2: Canlı Veri Osiloskop Modülü (+%6 bonus)."},
+      {p:14000, d:"Kademe 3: Yetkili Servis Arıza Tableti (+%12 bonus)."}
+    ]
+  },
+  {
+    id:"under",
+    n:"Alt Takım & Hidrolik Lift Altyapısı",
+    tiers:[
+      {p:2800, d:"Kademe 1: Premium Paket için gereken alt takım kontrol kiti."},
+      {p:7500, d:"Kademe 2: Hidrolik Boşluk Test Plakası (+%6 bonus)."},
+      {p:16000, d:"Kademe 3: Pnömatik Ön Düzen Tezgahı (+%12 bonus)."}
+    ]
+  },
+  {
+    id:"brake",
+    n:"Fren & Süspansiyon Test Hattı",
+    tiers:[
+      {p:2500, d:"Kademe 1: Premium Paket için gereken fren ölçüm ekipmanı."},
+      {p:7000, d:"Kademe 2: Dijital Amortisör Testi (+%6 bonus)."},
+      {p:15000, d:"Kademe 3: Çift Akslı Elektronik Fren Platformu (+%12 bonus)."}
+    ]
+  },
+  {
+    id:"dealer",
+    n:"Oto Galeri & Stok Kapasitesi",
+    tiers:[
+      {p:8000, req:()=>G.level>=2?"":"Seviye 2 olmalısın.", d:"Kademe 1: İkinci el araç alım-satım lisansı (2 Araç)."},
+      {p:18000, d:"Kademe 2: Açık Oto Park Genişletmesi (4 Araç)."},
+      {p:36000, d:"Kademe 3: Kapalı Showroom (6 Araç, +%6 satış kârı)."}
+    ]
+  }
+];
+
+const AUTO_PLATES = ["34 KLM 482","06 BSR 719","35 EGE 305","16 BRZ 914","07 ANT 628","41 KCL 553","01 ADN 841","42 KNY 267","27 GZT 190","38 KYS 742","55 SMS 618","26 ESK 394","61 TRB 805","21 DYR 431"];
+const nm = m => {
+  const idx = ((m % M.length) + M.length) % M.length;
+  const sp = M[idx][8] || {seg:"Binek"};
+  return `${AUTO_PLATES[idx % AUTO_PLATES.length]} · ${sp.seg}`;
+};
+function carSpecLine(mIdx){
+  const sp = M[mIdx][8] || {hp:"-", tork:"-", fuel:"-", gear:"-", seg:"-"};
+  return `${sp.seg} · ${sp.hp} / ${sp.tork} · ${sp.gear} · ${sp.fuel}`;
+}
+
+function liftHirePrice(bayIdx){ return (4500 + bayIdx * 2000) * (crewOf(bayIdx) + 1); }
+const crewOf = i => (i >= 1 && i < 5) ? ((G.liftWorkers && G.liftWorkers[i]) || 0) : 0;
+const actOf = i => i === 0 || (i < liftCount() && crewOf(i) >= 1);
+const totalWorkers = () => (G.liftWorkers || [0,0,0,0,0]).reduce((a,b) => a + b, 0);
+
+function bayStepDur(bayIdx, wOverride){
+  const w = (typeof wOverride === "number") ? wOverride : crewOf(bayIdx);
+  const paintBonus = [1.0, 0.94, 0.88, 0.82, 0.76][uLvl("paint")] || 1.0;
+  let baseSec = w === 1 ? 26.0 : w === 2 ? 13.0 : 6.0;
+  return Math.max(4.0, Math.round(baseSec * paintBonus * 10) / 10);
+}
+
+const WORKER_STAMINA = {1:[100,100,100],2:[100,100,100],3:[100,100,100],4:[100,100,100]};
+const WORKER_RESTING = {1:[false,false,false],2:[false,false,false],3:[false,false,false],4:[false,false,false]};
+const WORKER_PACE = {1:[],2:[],3:[],4:[]};
+function rollWorkerPace(){ return 0.85 + Math.random() * 0.35; }
+const WORKER_CARS_BEFORE_REST = 1.6;
+
+function syncWorkerStaminaArrays(){
+  [1,2,3,4].forEach(b => {
+    for(let w = 0; w < 3; w++){
+      if(typeof WORKER_PACE[b][w] !== "number") WORKER_PACE[b][w] = rollWorkerPace();
+      if(typeof WORKER_STAMINA[b][w] !== "number") WORKER_STAMINA[b][w] = 100;
+      if(typeof WORKER_RESTING[b][w] !== "boolean") WORKER_RESTING[b][w] = false;
+    }
+  });
+}
+function activeCrewOf(bayIdx){
+  syncWorkerStaminaArrays();
+  const cnt = crewOf(bayIdx);
+  let a = 0;
+  for(let w = 0; w < cnt; w++){ if(!WORKER_RESTING[bayIdx][w]) a++; }
+  return a;
+}
+function allWorkersRestingOnBay(bayIdx){ return crewOf(bayIdx) > 0 && activeCrewOf(bayIdx) === 0; }
+
+function updateWorkerStamina(dt){
+  syncWorkerStaminaArrays();
+  for(let b = 1; b < 5; b++){
+    const cnt = b < liftCount() ? crewOf(b) : 0;
+    const hasJob = Boolean(G.bays[b] && (G.bays[b].end || G.bays[b].step < G.bays[b].steps.length));
+    for(let w = 0; w < 3; w++){
+      if(w >= cnt){ WORKER_STAMINA[b][w] = 100; WORKER_RESTING[b][w] = false; continue; }
+      if(!hasJob && !WORKER_RESTING[b][w]){ WORKER_STAMINA[b][w] = Math.min(100, WORKER_STAMINA[b][w] + dt * 6.0); continue; }
+      if(WORKER_RESTING[b][w]){
+        WORKER_STAMINA[b][w] = Math.min(100, WORKER_STAMINA[b][w] + dt * 16.5);
+        if(WORKER_STAMINA[b][w] >= 100){ WORKER_RESTING[b][w] = false; toast(`Lift ${b+1} · Usta ${w+1} dinlendi!`); }
+      } else if(hasJob) {
+        let paceSum = 0;
+        for(let k = 0; k < cnt; k++){ if(!WORKER_RESTING[b][k]) paceSum += WORKER_PACE[b][k]; }
+        const share = paceSum > 0 ? WORKER_PACE[b][w] / paceSum : 1;
+        const load = Math.max(0.5, Math.min(1.8, cnt * share));
+        const jobNow = G.bays[b];
+        const carSec = Math.max(20, ((jobNow && jobNow.steps) ? jobNow.steps.length : 8) * bayStepDur(b));
+        WORKER_STAMINA[b][w] = Math.max(0, WORKER_STAMINA[b][w] - dt * (100 / (WORKER_CARS_BEFORE_REST * carSec)) * load);
+        if(WORKER_STAMINA[b][w] <= 0){ WORKER_RESTING[b][w] = true; toast(`Lift ${b+1} · Usta ${w+1} dinlenmeye geçti!`); }
+      }
+    }
+  }
+}
+
+const AD_COOLDOWN_MS = 120000;
+const ADS = [
+  {id:"ad_news",n:"Gazete İlanı (+2 Araç)",cost:1200,cars:2},
+  {id:"ad_flyer",n:"Sanayi Broşürü (+3 Araç)",cost:2200,cars:3},
+  {id:"ad_radio",n:"Yerel Radyo (+5 Araç)",cost:3600,cars:5}
+];
+
+const init = () => ({
+  cash: 0,
+  level: 1,
+  xp: 0,
+  rating: 3.0,
+  liftWorkers: [0, 0, 0, 0, 0],
+  done: 0,
+  hqCity: "ant",
+  branches: ["ant"],
+  branchData: {ant:{staff:1,lift:0,dyno:0,paint:0,ads:0}},
+  upLv: {paint:0, full:0, obd:0, under:0, brake:0, lifts:0, dealer:0},
+  bays: [null],
+  queue: [],
+  adPendingCars: 0,
+  adCooldownUntil: 0,
+  reports: [],
+  market: [],
+  stock: []
+});
+
+let G, last = Date.now(), lastSave = 0;
+const SPAWN_SEC_BY_LIFT_LEVEL = [120, 120, 120, 120, 120];
+const getAutoSpawnIntervalMs = () => SPAWN_SEC_BY_LIFT_LEVEL[Math.min(4, Math.max(0, (G && G.upLv) ? uLvl("lifts") : 0))] * 1000;
+
+let gameMinutes = 9 * 60;
+function getTimePhaseInfo(mins){
+  const m = ((mins % 1440) + 1440) % 1440;
+  const hh = String(Math.floor(m / 60)).padStart(2, "0");
+  const mm = String(Math.floor(m % 60)).padStart(2, "0");
+  const h = m / 60;
+  let icon = "☀️";
+  if(h >= 6 && h < 11) icon = "🌅";
+  else if(h >= 16.5 && h < 19.5) icon = "🌇";
+  else if(h >= 19.5 || h < 6) icon = "🌙";
+  return { text: `${icon} ${hh}:${mm}` };
+}
+
+let nextAutoSpawnAt = Date.now() + 120000, selectedDealerCity = "ist", activeMini = null;
+const KEY = "otoEkspertizV20_CarbonOrange";
+const fmt = n => "₺" + Math.round(n).toLocaleString("tr-TR");
+const need = () => 100 + (G.level - 1)*40;
+const uLvl = id => (G.upLv && G.upLv[id]) || 0;
+const liftCount = () => Math.min(5, 1 + uLvl("lifts"));
+const parkCapacity = () => liftCount();
+const stockCapacity = () => uLvl("dealer") >= 3 ? 6 : uLvl("dealer") >= 2 ? 4 : 2;
+
+function equipFeeBonusPct(){
+  let b = 0;
+  b += [0, 4, 8, 13, 18][uLvl("paint")] || 0;
+  b += [0, 0, 6, 12, 18][uLvl("full")] || 0;
+  b += [0, 0, 6, 12][uLvl("obd")] || 0;
+  b += [0, 0, 6, 12][uLvl("under")] || 0;
+  b += [0, 0, 6, 12][uLvl("brake")] || 0;
+  if(uLvl("lifts") >= 4) b += 15;
+  return b;
+}
+
+const BRANCH_UPGRADES = [
+  {id:"lift", n:"Şube Lift Hattı", dailyAdd:8500, bonusAdd:1},
+  {id:"dyno", n:"Bölgesel Dyno", dailyAdd:7200, bonusAdd:1},
+  {id:"paint", n:"Mikron & OBD", dailyAdd:5800, bonusAdd:1},
+  {id:"ads", n:"Yerel Galeri Anlaşması", dailyAdd:9500, bonusAdd:2}
+];
+
+function ensureBranchData(cid){
+  if(!G.branchData) G.branchData = {};
+  if(!G.branchData[cid]) G.branchData[cid] = {staff: 1, lift: 0, dyno: 0, paint: 0, ads: 0};
+  return G.branchData[cid];
+}
+
+function getBranchStats(cid){
+  const c = CITIES.find(x => x.id === cid);
+  if(!c) return {daily:0, bonus:0};
+  const bd = ensureBranchData(cid);
+  const upDaily = BRANCH_UPGRADES.reduce((sum, u) => sum + (bd[u.id] || 0) * u.dailyAdd, 0);
+  const upBonus = BRANCH_UPGRADES.reduce((sum, u) => sum + (bd[u.id] || 0) * u.bonusAdd, 0);
+  const isHQ = cid === G.hqCity;
+  return {
+    daily: isHQ ? 0 : (c.daily + upDaily + (bd.staff - 1) * 6500),
+    bonus: isHQ ? upBonus : (c.bonus + upBonus)
+  };
+}
+
+function branchBonusPct(){ return G.branches.reduce((sum, cid) => sum + getBranchStats(cid).bonus, 0); }
+function branchDailyIncome(){ return G.branches.reduce((sum, cid) => sum + getBranchStats(cid).daily, 0); }
+
+const feeOf = t => {
+  const base = P[t].fee;
+  const lvlBonus = 0.08 * ((G ? G.level : 1) - 1);
+  const extraPct = (branchBonusPct() + equipFeeBonusPct()) / 100;
+  return Math.round((base * (1 + lvlBonus + extraPct)) / 10) * 10;
+};
+
+let tt;
+function toast(t){
+  const e = $("toast"); e.textContent = t; e.classList.add("show");
+  clearTimeout(tt); tt = setTimeout(()=>e.classList.remove("show"), 2300);
+}
+function save(){ try{ safeStore.setItem(KEY, JSON.stringify(G)); }catch(_){} }
+
+function openDealerModal(){
+  playSfx("click");
+  render();
+  $("dealerFullModal").hidden = false;
+}
+function closeDealerModal(){
+  playSfx("click");
+  $("dealerFullModal").hidden = true;
+}
+
+function load(){
+  let s = null;
+  try{ const r = safeStore.getItem(KEY); if(r) s = JSON.parse(r); }catch(_){}
+  G = Object.assign(init(), s || {});
+  if(typeof G.level !== "number" || G.level < 1) G.level = 1;
+  if(!G.hqCity) G.hqCity = "ant";
+  if(!Array.isArray(G.branches) || !G.branches.length) G.branches = [G.hqCity];
+  if(!G.upLv) G.upLv = {paint:0, full:0, obd:0, under:0, brake:0, lifts:0, dealer:0};
+  if(!Array.isArray(G.liftWorkers) || G.liftWorkers.length < 5) G.liftWorkers = [0, 0, 0, 0, 0];
+  G.liftWorkers[0] = 0;
+  if(typeof G.cash !== "number" || isNaN(G.cash) || G.cash < 0) G.cash = 0;
+  G.branches.forEach(cid => ensureBranchData(cid));
+  while(G.bays.length < liftCount()) G.bays.push(null);
+  if(!G.market.length) mkMarket();
+  if(!G.bays[0] && G.queue.length > 0) seat(0, G.queue.shift());
+  nextAutoSpawnAt = Date.now() + getAutoSpawnIntervalMs();
+}
+
+function buildTurkeyMapSVG(){
+  const pins = CITIES.map(c => {
+    const isHQ = G.hqCity === c.id, isOwned = G.branches.includes(c.id), isSel = selectedDealerCity === c.id;
+    const cls = ["city-pin", isHQ ? "hq" : "", isOwned ? "owned" : "", isSel ? "sel" : ""].join(" ");
+    return `<g class="${cls}" onclick="selectDealerCity('${c.id}')">
+      <circle cx="${c.x}" cy="${c.y}" r="${isSel ? 8.5 : 6}" class="dot"/>
+      <text x="${c.x}" y="${c.y - 10}" text-anchor="middle" class="cname">${c.name}</text>
+    </g>`;
+  }).join("");
+  return `<svg viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid meet">
+    <path class="tr-land" d="M 118,92 L 155,70 L 218,86 L 222,102 L 194,116 L 154,132 L 136,120 Z"/>
+    <path class="tr-land" d="M 232,104 L 285,102 L 348,80 L 420,66 L 495,74 L 555,88 L 625,102 L 698,104 L 775,86 L 845,88 L 912,118 L 932,168 L 922,226 L 936,274 L 882,292 L 802,286 L 725,296 L 642,308 L 575,314 L 548,342 L 528,316 L 458,324 L 385,342 L 332,336 L 286,324 L 224,316 L 165,298 L 128,266 L 122,224 L 135,182 L 126,154 L 164,138 L 210,136 Z"/>
+    ${pins}
+  </svg>`;
+}
+
+function selectDealerCity(cid){ selectedDealerCity = cid; render(); }
+function foundBranch(cid){
+  const c = CITIES.find(x => x.id === cid);
+  if(!c || G.branches.includes(cid)) return;
+  if(!spend(c.cost)) return;
+  G.branches.push(cid); ensureBranchData(cid); addXP(80);
+  playSfx("cash");
+  toast(`${c.name} bayisi açıldı!`); render();
+}
+
+function avail(){
+  const a = ["basic"];
+  if(uLvl("full") >= 1) a.push("full");
+  if(uLvl("full") >= 1 && uLvl("obd") >= 1 && uLvl("under") >= 1 && uLvl("brake") >= 1) a.push("premium");
+  return a;
+}
+
+function spawn(silent, isAd){
+  if(G.queue.length >= parkCapacity()) return false;
+  const a = avail(), mIdx = Math.floor(R()*M.length);
+  G.queue.push({ id: Date.now() + Math.floor(R()*9999), m: mIdx, type: a[Math.floor(R()*a.length)], fromAd: Boolean(isAd) });
+  return true;
+}
+
+function deliverNextAdCar(){
+  if(!G || (G.adPendingCars || 0) <= 0 || G.queue.length >= parkCapacity()) return false;
+  if(spawn(true, true)){ G.adPendingCars = Math.max(0, G.adPendingCars - 1); return true; }
+  return false;
+}
+
+const getAdCooldownRemainingMs = () => (!G || !G.adCooldownUntil) ? 0 : Math.max(0, G.adCooldownUntil - Date.now());
+const formatMmSs = ms => {
+  const s = Math.ceil(Math.max(0, ms) / 1000);
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+};
+
+function updateAutoSpawnBadge(){
+  const el = $("autoSpawnTimerBadge");
+  if(el) el.textContent = `⏱ ${formatMmSs(Math.max(0, nextAutoSpawnAt - Date.now()))}`;
+}
+
+function startAd(id){
+  const ad = ADS.find(x => x.id === id);
+  if(!ad || getAdCooldownRemainingMs() > 0 || (G.adPendingCars || 0) > 0) return;
+  if(!spend(ad.cost)) return;
+  G.adCooldownUntil = Date.now() + AD_COOLDOWN_MS;
+  G.adPendingCars = ad.cars;
+  if(!G.bays[0]) seat(0, { id: Date.now() + Math.floor(R()*9999), m: Math.floor(R()*M.length), type: avail()[0], fromAd: true });
+  else deliverNextAdCar();
+  toast(`${ad.n} başlatıldı!`); render();
+}
+
+function addXP(n){
+  G.xp += n;
+  while(G.xp >= need()){ G.xp -= need(); G.level++; toast(`Seviye ${G.level}!`); }
+}
+
+function seat(i, q){
+  if(!q || G.bays[i]) return;
+  G.bays[i] = { m: q.m, type: q.type, fee: feeOf(q.type), steps: P[q.type].steps, res: [], step: 0, end: null, dur: 0, entryT: 0, liftRaised: false };
+  if(main3D && main3D.carMeshes && main3D.carMeshes[i]){
+    main3D.carMeshes[i].position.set(LIFT_X_POS[i], 0.04, 14.5);
+    main3D.carMeshes[i].visible = true;
+  }
+}
+
+function start(i){
+  const j = G.bays[i];
+  if(!j || j.end || (i > 0 && allWorkersRestingOnBay(i))) return;
+  const wAct = i > 0 ? activeCrewOf(i) : 0;
+  j.dur = bayStepDur(i, wAct); j.crewAct = wAct; j.end = Date.now() + j.dur*1000;
+}
+
+window.__triggerHotspotTap = function(){
+  const j = G.bays[0];
+  if(!j) return;
+  playSfx("click");
+  openInteractiveInspection(j);
+};
+
+/* ===== 6 FARKLI GELİŞMİŞ TORNAVİDA MİNİ OYUNU ===== */
+function openInteractiveInspection(job){
+  const stepText = job.steps[job.step], key = stepText.split(" ")[0];
+  if(!job._roll || job._roll.s !== job.step){
+    const hf = R() < Math.min(0.45, 0.14 + (2026 - M[job.m][2])*0.01);
+    job._roll = { s: job.step, hf, fd: hf ? FT[key][Math.floor(R()*FT[key].length)] : "" };
+  }
+  const hasFault = job._roll.hf, faultDesc = job._roll.fd;
+  const carColor = M[job.m][4];
+
+  if(key === "Kaporta" || key === "Detaylı"){
+    const pointCount = uLvl("paint") >= 3 ? 3 : 4;
+    const badIndex = hasFault ? Math.floor(R()*pointCount) : -1;
+    const coords = [[24,34],[74,32],[34,74],[76,72]].slice(0, pointCount);
+    activeMini = {
+      type:"paint", stepText, carColor, hasFault, faultDesc,
+      calibrated:false, calPos:12, calDir:1, calSpeed:74, calStart:36, calW:28,
+      points: coords.map(([x,y], idx) => ({ x, y, micron: idx === badIndex ? Math.round(rnd(310, 620)) : Math.round(rnd(105, 138)), bad: idx === badIndex, checked: false }))
+    };
+  } else if(key === "OBD"){
+    const shuffled = ["P0300","P0420","P0171","B1004","U0100","C0034"].sort(()=>R()-0.5);
+    const badIdx = hasFault ? Math.floor(R()*6) : -1;
+    activeMini = {
+      type:"obd", stepText, hasFault, faultDesc,
+      sigMode:false, sigPos:10, sigDir:1, sigSpeed:82, sigStart:38, sigW:24,
+      cells: shuffled.map((code, idx) => ({ code, isFault: idx === badIdx, scanned: false }))
+    };
+  } else if(key === "Akü" || key === "Elektrik"){
+    const targetV = hasFault ? (10.8 + R() * 1.1).toFixed(1) : (12.6 + R() * 0.4).toFixed(1);
+    activeMini = {
+      type:"volt", stepText, hasFault, faultDesc,
+      voltage: targetV, amp: Math.round(rnd(420, 680)),
+      posClamp:false, negClamp:false, tested:false
+    };
+  } else if(key === "Lastik"){
+    activeMini = {
+      type:"brake", stepText, hasFault, faultDesc,
+      axle:1, pressure:12, dir:1, speed:68, zoneStart:52, zoneW:24, done:false
+    };
+  } else if(key === "Şanzıman" || key === "Yol"){
+    activeMini = {
+      type:"drive", stepText, hasFault, faultDesc,
+      stage:1, gear:1, rpm:20, rpmDir:1, rpmSpeed:76, shiftStart:60, shiftW:24,
+      steerAngle:-28, steerDir:1, steerSpeed:62, done:false
+    };
+  } else if(key === "Alt"){
+    const spots = [{x:26,y:32},{x:74,y:32},{x:50,y:50},{x:26,y:70},{x:74,y:70}];
+    const badIdx = hasFault ? Math.floor(R()*5) : -1;
+    activeMini = {
+      type:"under", stepText, hasFault, faultDesc,
+      liftHeight:0,
+      spots: spots.map((s, idx) => ({ ...s, bad: idx === badIdx, checked: false }))
+    };
+  } else {
+    const zoneW = Math.min(38, 24 + (key === "Motor" ? uLvl("full") : uLvl("brake")) * 3);
+    activeMini = {
+      type:"gauge", stepText, hasFault, faultDesc,
+      pos:10, dir:1, speed:rnd(68,88),
+      zoneStart:Math.round(rnd(26, 84 - zoneW)), zoneW,
+      stage:1, angle:0, angDir:1, angSpeed:70, targetTol:9,
+      done:false
+    };
+  }
+  renderInspectModal();
+  $("inspectModal").hidden = false;
+}
+
+function closeInspectModal(){ activeMini = null; $("inspectModal").hidden = true; }
+
+function completeManualStep(){
+  const j = G.bays[0];
+  if(!j || !activeMini) return;
+  j.res.push({ n: activeMini.stepText, bad: activeMini.hasFault, txt: activeMini.hasFault ? activeMini.faultDesc : "" });
+  j.step++; j.end = null;
+  addXP(6);
+
+  if(j.step >= j.steps.length){
+    const earnedFee = j.fee || feeOf(j.type);
+    const faultCount = j.res.filter(x => x.bad).length;
+    const earnedTip = faultCount === 0 ? Math.round(earnedFee * 0.1) : 0;
+    G.reports.push({ id: Date.now() + Math.floor(R()*9999), m: j.m, type: j.type, fee: earnedFee, tip: earnedTip, items: j.res });
+    G.bays[0] = null;
+    playSfx("done");
+    if(G.queue.length > 0) seat(0, G.queue.shift());
+    toast("Ekspertiz tamamlandı! İşler panelinden raporu teslim et.");
+  } else {
+    toast(activeMini.hasFault ? `Kusur: ${activeMini.faultDesc}` : "Temiz! Sonraki adıma geçildi.");
+  }
+  closeInspectModal();
+  render();
+}
+
+function lockPaintCalibrate(){
+  if(!activeMini || activeMini.type !== "paint" || activeMini.calibrated) return;
+  if(activeMini.calPos >= activeMini.calStart && activeMini.calPos <= activeMini.calStart + activeMini.calW){
+    activeMini.calibrated = true; playSfx("done"); renderInspectModal();
+  } else { toast("Kalibrasyon çizgisini kaçırdın!"); }
+}
+function clickPaintPoint(idx){
+  if(!activeMini || activeMini.type !== "paint" || !activeMini.calibrated) return;
+  const pt = activeMini.points[idx];
+  if(!pt || pt.checked) return;
+  pt.checked = true; playSfx("click"); renderInspectModal();
+  if(activeMini.points.every(p => p.checked)) setTimeout(() => completeManualStep(), 280);
+}
+function clickObdCell(idx){
+  if(!activeMini || activeMini.type !== "obd" || activeMini.sigMode) return;
+  const cell = activeMini.cells[idx];
+  if(!cell || cell.scanned) return;
+  cell.scanned = true; playSfx("click");
+  if(cell.isFault){ activeMini.sigMode = true; toast("Arıza sinyali algılandı! Canlı dalgayı yakala."); }
+  renderInspectModal();
+  if(!activeMini.sigMode && activeMini.cells.every(c => c.scanned)) setTimeout(() => completeManualStep(), 280);
+}
+function lockObdSignal(){
+  if(!activeMini || activeMini.type !== "obd" || !activeMini.sigMode) return;
+  if(activeMini.sigPos >= activeMini.sigStart && activeMini.sigPos <= activeMini.sigStart + activeMini.sigW){
+    activeMini.sigMode = false; playSfx("done"); renderInspectModal();
+    if(activeMini.cells.every(c => c.scanned)) setTimeout(() => completeManualStep(), 280);
+  } else { toast("Sinyal penceresini kaçırdın!"); }
+}
+function connectBatteryClamp(pol){
+  if(!activeMini || activeMini.type !== "volt") return;
+  if(pol === "pos") activeMini.posClamp = true;
+  else activeMini.negClamp = true;
+  playSfx("click"); renderInspectModal();
+}
+function testBatteryVolt(){
+  if(!activeMini || activeMini.type !== "volt" || activeMini.tested || !activeMini.posClamp || !activeMini.negClamp) return;
+  activeMini.tested = true; playSfx("done"); renderInspectModal();
+  setTimeout(() => completeManualStep(), 360);
+}
+function raiseUnderLift(){
+  if(!activeMini || activeMini.type !== "under" || activeMini.liftHeight >= 100) return;
+  activeMini.liftHeight = Math.min(100, activeMini.liftHeight + 50);
+  playSfx("click"); renderInspectModal();
+}
+function clickUnderSpot(idx){
+  if(!activeMini || activeMini.type !== "under" || activeMini.liftHeight < 100) return;
+  const sp = activeMini.spots[idx];
+  if(!sp || sp.checked) return;
+  sp.checked = true; playSfx("click"); renderInspectModal();
+  if(activeMini.spots.every(s => s.checked)) setTimeout(() => completeManualStep(), 280);
+}
+function triggerBrakeTest(){
+  if(!activeMini || activeMini.type !== "brake" || activeMini.done) return;
+  if(activeMini.pressure >= activeMini.zoneStart && activeMini.pressure <= activeMini.zoneStart + activeMini.zoneW){
+    playSfx("done");
+    if(activeMini.axle === 1){
+      activeMini.axle = 2; activeMini.pressure = 15; activeMini.speed = 82; activeMini.zoneStart = 58; activeMini.zoneW = 20;
+      toast("Ön fren tamam! Şimdi arka aks fren basıncını ölç.");
+      renderInspectModal();
+    } else {
+      activeMini.done = true; renderInspectModal();
+      setTimeout(() => completeManualStep(), 260);
+    }
+  } else { toast("Basınç hedef bar aralığında değil!"); }
+}
+function triggerDriveTest(){
+  if(!activeMini || activeMini.type !== "drive" || activeMini.done) return;
+  if(activeMini.stage === 1){
+    if(activeMini.rpm >= activeMini.shiftStart && activeMini.rpm <= activeMini.shiftStart + activeMini.shiftW){
+      playSfx("click");
+      if(activeMini.gear < 4){
+        activeMini.gear++; activeMini.rpm = 18; activeMini.rpmSpeed += 8;
+        renderInspectModal();
+      } else {
+        activeMini.stage = 2; activeMini.steerAngle = -30;
+        toast("Vites geçişleri tamam! Şimdi rot balans açısını 0° merkezde kilitle.");
+        renderInspectModal();
+      }
+    } else { toast("Vites devir aralığını kaçırdın!"); }
+  } else {
+    if(Math.abs(activeMini.steerAngle) <= 8){
+      activeMini.done = true; playSfx("done"); renderInspectModal();
+      setTimeout(() => completeManualStep(), 260);
+    } else { toast("Direksiyon açısı merkez (0°) çizgisinde değil!"); }
+  }
+}
+function triggerGaugeTest(){
+  if(!activeMini || activeMini.type !== "gauge" || activeMini.done) return;
+  playSfx("click");
+  if(activeMini.stage === 1){
+    if(activeMini.pos >= activeMini.zoneStart && activeMini.pos <= (activeMini.zoneStart + activeMini.zoneW)){
+      activeMini.stage = 2; activeMini.angle = -34; activeMini.angDir = 1;
+      toast("1. aşama tamam! Şimdi sarkacı merkez (0°) çizgisine kilitle.");
+    } else { toast("Yeşil bölgeyi kaçırdın!"); }
+  } else {
+    if(Math.abs(activeMini.angle) <= activeMini.targetTol){
+      activeMini.done = true; renderInspectModal();
+      setTimeout(() => completeManualStep(), 260);
+      return;
+    } else { toast("Sarkaç merkez çizgisinde değildi, tekrar dene!"); }
+  }
+  renderInspectModal();
+}
+
+function renderInspectModal(){
+  if(!activeMini) return;
+  const j = G.bays[0], carTitle = j ? nm(j.m) : "Araç Kontrolü";
+
+  if(activeMini.type === "paint"){
+    $("inspectBox").innerHTML = `
+      <div class="row"><div><span class="pill info">Mikron Kalibrasyon & Boya</span><h3 style="margin:5px 0 0">${activeMini.stepText}</h3></div><button class="ghost" onclick="closeInspectModal()">✕</button></div>
+      ${!activeMini.calibrated ? `
+        <div class="mini-sub-box">
+          <div class="s mut">1. Aşama: Mikron sensörünü sıfır kalibrasyon aralığında kilitle</div>
+          <div class="gauge-track"><div class="gauge-zone" style="left:${activeMini.calStart}%;width:${activeMini.calW}%"></div><div class="gauge-needle" id="paintCalNeedle" style="left:${activeMini.calPos}%"></div></div>
+          <button class="pri" style="width:100%" onclick="lockPaintCalibrate()">Sensörü Kalibre Et</button>
+        </div>
+      ` : `
+        <p class="s mut" style="margin:6px 0 0">${carTitle} · Kalibre edildi! Panellere dokunarak mikron ölç.</p>
+        <div class="paint-panel" style="--car-col:${activeMini.carColor}"><div class="paint-panel-line"></div>
+          ${activeMini.points.map((p, idx) => `<button class="micron-dot ${p.checked ? (p.bad ? "done-bad" : "done-ok") : ""}" style="left:${p.x}%;top:${p.y}%" onclick="clickPaintPoint(${idx})">${p.checked ? `${p.micron}µ` : "ÖLÇ"}</button>`).join("")}
+        </div>
+      `}`;
+  } else if(activeMini.type === "obd"){
+    $("inspectBox").innerHTML = `
+      <div class="row"><div><span class="pill info">OBD-II ECU & Canlı Sinyal</span><h3 style="margin:5px 0 0">${activeMini.stepText}</h3></div><button class="ghost" onclick="closeInspectModal()">✕</button></div>
+      ${activeMini.sigMode ? `
+        <div class="mini-sub-box">
+          <div class="s bad" style="font-weight:800">⚠ Arıza sinyali tespit edildi! Osiloskop dalgasını yakala:</div>
+          <div class="gauge-track"><div class="gauge-zone" style="left:${activeMini.sigStart}%;width:${activeMini.sigW}%"></div><div class="gauge-needle" id="obdSigNeedle" style="left:${activeMini.sigPos}%"></div></div>
+          <button class="warn" style="width:100%" onclick="lockObdSignal()">Sinyali Çözümle</button>
+        </div>
+      ` : `
+        <div class="obd-grid">
+          ${activeMini.cells.map((c, idx) => `<button class="obd-cell ${c.scanned ? (c.isFault ? "fault" : "cleared") : ""}" onclick="clickObdCell(${idx})">${c.scanned ? (c.isFault ? `⚠ ${c.code}` : `✓ ${c.code}`) : `ECU [${idx+1}]`}</button>`).join("")}
+        </div>
+      `}`;
+  } else if(activeMini.type === "volt"){
+    const ready = activeMini.posClamp && activeMini.negClamp;
+    $("inspectBox").innerHTML = `
+      <div class="row"><div><span class="pill info">Dijital Multimetre & Marş Testi</span><h3 style="margin:5px 0 0">${activeMini.stepText}</h3></div><button class="ghost" onclick="closeInspectModal()">✕</button></div>
+      <div class="volt-box">
+        <div class="s mut" style="margin-bottom:8px">1. Önce kırmızı (+) ve siyah (-) probları akü kutuplarına bağla:</div>
+        <div class="clamp-grid">
+          <button class="${activeMini.posClamp ? "ok" : "ghost"}" onclick="connectBatteryClamp('pos')">${activeMini.posClamp ? "✓ (+) Kutup Bağlı" : "🔴 (+) Kutup Bağla"}</button>
+          <button class="${activeMini.negClamp ? "ok" : "ghost"}" onclick="connectBatteryClamp('neg')">${activeMini.negClamp ? "✓ (-) Kutup Bağlı" : "⚫ (-) Kutup Bağla"}</button>
+        </div>
+        <div class="s mut">${carTitle} · CCA: <b class="num">${activeMini.amp}A</b></div>
+        <div class="volt-readout num">${activeMini.tested ? `${activeMini.voltage} V` : "---.- V"}</div>
+        <button class="pri" style="width:100%" ${(!ready || activeMini.tested) ? "disabled" : ""} onclick="testBatteryVolt()">${activeMini.tested ? "Ölçüm Kaydedildi" : ready ? "Marş Yük Testini Başlat" : "Önce Kutupları Bağla"}</button>
+      </div>`;
+  } else if(activeMini.type === "under"){
+    const lifted = activeMini.liftHeight >= 100;
+    $("inspectBox").innerHTML = `
+      <div class="row"><div><span class="pill info">Hidrolik Lift & Alt Takım</span><h3 style="margin:5px 0 0">${activeMini.stepText}</h3></div><button class="ghost" onclick="closeInspectModal()">✕</button></div>
+      ${!lifted ? `
+        <div class="mini-sub-box">
+          <div class="row"><span class="s mut">Lift Yüksekliği</span><b class="num">%${activeMini.liftHeight}</b></div>
+          <div class="prog-track"><div class="prog-fill" style="width:${activeMini.liftHeight}%"></div></div>
+          <button class="pri" style="width:100%;margin-top:6px" onclick="raiseUnderLift()">⬆️ Hidrolik Lifti Kaldır</button>
+        </div>
+      ` : `
+        <div class="under-board"><div class="axle-bar"></div><div class="wheel-box" style="left:14%;top:14%"></div><div class="wheel-box" style="right:14%;top:14%"></div><div class="wheel-box" style="left:14%;bottom:14%"></div><div class="wheel-box" style="right:14%;bottom:14%"></div>
+          ${activeMini.spots.map((s, idx) => `<button class="micron-dot ${s.checked ? (s.bad ? "done-bad" : "done-ok") : ""}" style="left:${s.x}%;top:${s.y}%;width:52px;height:36px;border-radius:9px" onclick="clickUnderSpot(${idx})">${s.checked ? (s.bad ? "KUSUR" : "TEMİZ") : "KONTROL"}</button>`).join("")}
+        </div>
+      `}`;
+  } else if(activeMini.type === "brake"){
+    $("inspectBox").innerHTML = `
+      <div class="row"><div><span class="pill info">Aks ${activeMini.axle}/2 · Fren Basınç Testi</span><h3 style="margin:5px 0 0">${activeMini.stepText}</h3></div><button class="ghost" onclick="closeInspectModal()">✕</button></div>
+      <div class="mini-sub-box">
+        <div class="s mut">${activeMini.axle === 1 ? "Ön Aks Fren Tamburu" : "Arka Aks Fren Tamburu"} · Basınç göstergesini yeşil bar aralığında kilitle</div>
+        <div class="gauge-track"><div class="gauge-zone" style="left:${activeMini.zoneStart}%;width:${activeMini.zoneW}%"></div><div class="gauge-needle" id="brakeNeedle" style="left:${activeMini.pressure}%"></div></div>
+        <button class="pri" style="width:100%" onclick="triggerBrakeTest()">Fren Basıncını Kilitle</button>
+      </div>`;
+  } else if(activeMini.type === "drive"){
+    const isSteer = activeMini.stage === 2;
+    $("inspectBox").innerHTML = `
+      <div class="row"><div><span class="pill info">${isSteer ? "Aşama 2/2 · Rot & Direksiyon Açısı" : `Aşama 1/2 · Vites Senkromeç (${activeMini.gear}/4)`}</span><h3 style="margin:5px 0 0">${activeMini.stepText}</h3></div><button class="ghost" onclick="closeInspectModal()">✕</button></div>
+      ${isSteer ? `
+        <div class="pendulum-stage">
+          <div class="pendulum-center"></div>
+          <div class="pendulum-pivot"></div>
+          <div class="pendulum-arm" id="steerArm" style="transform:translateX(-50%) rotate(${activeMini.steerAngle}deg)"><div class="pendulum-bob"></div></div>
+        </div>
+        <div class="row"><span class="s mut">Rot açısını 0° merkez çizgisinde kilitle</span><button class="pri" style="padding:11px 20px" onclick="triggerDriveTest()">Rotu Kilitle</button></div>
+      ` : `
+        <div class="gear-slots">${[1,2,3,4].map(g => `<div class="gear-slot ${g < activeMini.gear ? "done" : g === activeMini.gear ? "cur" : ""}">${g}. VİTES</div>`).join("")}</div>
+        <div class="gauge-track"><div class="gauge-zone" style="left:${activeMini.shiftStart}%;width:${activeMini.shiftW}%"></div><div class="gauge-needle" id="rpmNeedle" style="left:${activeMini.rpm}%"></div></div>
+        <div class="row"><span class="s mut">Yeşil devir bandında vites yükselt</span><button class="pri" style="padding:11px 22px" onclick="triggerDriveTest()">Vites At</button></div>
+      `}`;
+  } else {
+    const isPendulum = activeMini.stage === 2;
+    $("inspectBox").innerHTML = `
+      <div class="row"><div><span class="pill info">${isPendulum ? "Aşama 2/2 · Tork Sarkaç Hizalama" : "Aşama 1/2 · Dyno Devir Sensörü"}</span><h3 style="margin:5px 0 0">${activeMini.stepText}</h3></div><button class="ghost" onclick="closeInspectModal()">✕</button></div>
+      ${isPendulum ? `
+        <div class="pendulum-stage">
+          <div class="pendulum-center"></div>
+          <div class="pendulum-pivot"></div>
+          <div class="pendulum-arm" id="pendulumArm" style="transform:translateX(-50%) rotate(${activeMini.angle}deg)">
+            <div class="pendulum-bob"></div>
+          </div>
+        </div>
+        <div class="row"><span class="s mut">Sarkaç dikey (0°) çizgideyken kilitle</span><button class="pri" style="padding:11px 22px" onclick="triggerGaugeTest()">Sarkacı Kilitle</button></div>
+      ` : `
+        <div class="gauge-track"><div class="gauge-zone" style="left:${activeMini.zoneStart}%;width:${activeMini.zoneW}%"></div><div class="gauge-needle" id="gaugeNeedle" style="left:${activeMini.pos}%"></div></div>
+        <div class="row"><span class="s mut">İbre yeşil bölgedeyken ölçümü al</span><button class="pri" style="padding:11px 22px" onclick="triggerGaugeTest()">Ölçümü Kilitle</button></div>
+      `}`;
+  }
+}
+
+function finish(i){
+  const j = G.bays[i], n = j.steps[j.step], k = n.split(" ")[0];
+  const bad = R() < Math.min(0.45, 0.12 + (2026 - M[j.m][2])*0.01);
+  j.res.push({n, bad, txt: bad ? FT[k][Math.floor(R()*FT[k].length)] : ""});
+  j.step++; j.end = null;
+  if(j.step >= j.steps.length){
+    const earnedFee = j.fee || feeOf(j.type);
+    const earnedTip = j.res.filter(x => x.bad).length === 0 ? Math.round(earnedFee * 0.1) : 0;
+    G.reports.push({ id: Date.now() + Math.floor(R()*9999), m: j.m, type: j.type, fee: earnedFee, tip: earnedTip, items: j.res });
+    G.bays[i] = null;
+    playSfx("done");
+    toast(`Lift ${i+1} raporu hazır!`);
+    if(i === 0 && G.queue.length > 0) seat(0, G.queue.shift());
+  }
+}
+
+let lastDockRefreshAt = 0;
+function tick(){
+  const now = Date.now(), dt = Math.min((now - last)/1000, 0.25);
+  last = now;
+  if(!gameStarted) return;
+
+  if(activeMini){
+    if(activeMini.type === "paint" && !activeMini.calibrated){
+      activeMini.calPos += activeMini.calDir * activeMini.calSpeed * dt;
+      if(activeMini.calPos >= 95){ activeMini.calPos = 95; activeMini.calDir = -1; }
+      if(activeMini.calPos <= 5){ activeMini.calPos = 5; activeMini.calDir = 1; }
+      const nd = $("paintCalNeedle"); if(nd) nd.style.left = activeMini.calPos.toFixed(1) + "%";
+    } else if(activeMini.type === "obd" && activeMini.sigMode){
+      activeMini.sigPos += activeMini.sigDir * activeMini.sigSpeed * dt;
+      if(activeMini.sigPos >= 95){ activeMini.sigPos = 95; activeMini.sigDir = -1; }
+      if(activeMini.sigPos <= 5){ activeMini.sigPos = 5; activeMini.sigDir = 1; }
+      const nd = $("obdSigNeedle"); if(nd) nd.style.left = activeMini.sigPos.toFixed(1) + "%";
+    } else if(activeMini.type === "brake" && !activeMini.done){
+      activeMini.pressure += activeMini.dir * activeMini.speed * dt;
+      if(activeMini.pressure >= 95){ activeMini.pressure = 95; activeMini.dir = -1; }
+      if(activeMini.pressure <= 5){ activeMini.pressure = 5; activeMini.dir = 1; }
+      const nd = $("brakeNeedle"); if(nd) nd.style.left = activeMini.pressure.toFixed(1) + "%";
+    } else if(activeMini.type === "drive" && !activeMini.done){
+      if(activeMini.stage === 1){
+        activeMini.rpm += activeMini.rpmDir * activeMini.rpmSpeed * dt;
+        if(activeMini.rpm >= 95){ activeMini.rpm = 95; activeMini.rpmDir = -1; }
+        if(activeMini.rpm <= 5){ activeMini.rpm = 5; activeMini.rpmDir = 1; }
+        const nd = $("rpmNeedle"); if(nd) nd.style.left = activeMini.rpm.toFixed(1) + "%";
+      } else {
+        activeMini.steerAngle += activeMini.steerDir * activeMini.steerSpeed * dt;
+        if(activeMini.steerAngle >= 34){ activeMini.steerAngle = 34; activeMini.steerDir = -1; }
+        if(activeMini.steerAngle <= -34){ activeMini.steerAngle = -34; activeMini.steerDir = 1; }
+        const arm = $("steerArm"); if(arm) arm.style.transform = `translateX(-50%) rotate(${activeMini.steerAngle.toFixed(1)}deg)`;
+      }
+    } else if(activeMini.type === "gauge" && !activeMini.done){
+      if(activeMini.stage === 1){
+        activeMini.pos += activeMini.dir * activeMini.speed * dt;
+        if(activeMini.pos >= 96){ activeMini.pos = 96; activeMini.dir = -1; }
+        if(activeMini.pos <= 4){ activeMini.pos = 4; activeMini.dir = 1; }
+        const nd = $("gaugeNeedle"); if(nd) nd.style.left = activeMini.pos.toFixed(1) + "%";
+      } else {
+        activeMini.angle += activeMini.angDir * activeMini.angSpeed * dt;
+        if(activeMini.angle >= 36){ activeMini.angle = 36; activeMini.angDir = -1; }
+        if(activeMini.angle <= -36){ activeMini.angle = -36; activeMini.angDir = 1; }
+        const arm = $("pendulumArm"); if(arm) arm.style.transform = `translateX(-50%) rotate(${activeMini.angle.toFixed(1)}deg)`;
+      }
+    }
+  }
+
+  gameMinutes = (gameMinutes + dt * 0.85) % 1440;
+  const clkEl = $("gameClockBadge"); if(clkEl) clkEl.textContent = getTimePhaseInfo(gameMinutes).text;
+  updateWorkerStamina(dt);
+  let dirty = false;
+
+  G.bays.forEach((j) => {
+    if(j){
+      if(typeof j.entryT !== "number") j.entryT = 1;
+      if(j.entryT < 1) j.entryT = Math.min(1, j.entryT + dt * 1.45);
+      j.liftRaised = j.entryT >= 0.65;
+    }
+  });
+
+  if(now >= nextAutoSpawnAt){
+    nextAutoSpawnAt = now + getAutoSpawnIntervalMs();
+    if(!G.bays[0]){
+      seat(0, { id: Date.now() + Math.floor(R()*9999), m: Math.floor(R()*M.length), type: avail()[Math.floor(R()*avail().length)] });
+      dirty = true;
+    } else if(spawn(false, false)){
+      dirty = true;
+    }
+  } else {
+    updateAutoSpawnBadge();
+  }
+
+  if((G.adPendingCars || 0) > 0 && G.queue.length < parkCapacity()){
+    if(deliverNextAdCar()) dirty = true;
+  }
+
+  for(let i = 1; i < liftCount(); i++){
+    if(!G.bays[i] && actOf(i) && !allWorkersRestingOnBay(i) && G.queue.length > 0){
+      seat(i, G.queue.shift());
+      dirty = true;
+    }
+  }
+
+  G.bays.forEach((j, i) => {
+    if(j && j.end){
+      if(i > 0 && allWorkersRestingOnBay(i)) j.end += dt * 1000;
+      else if(now >= j.end){ finish(i); dirty = true; }
+    } else if(j && !j.end && i > 0 && actOf(i) && !allWorkersRestingOnBay(i)){
+      start(i); dirty = true;
+    }
+  });
+
+  if(dirty && $("inspectModal").hidden) render();
+  else {
+    hdr();
+    if(now - lastDockRefreshAt > 450){ lastDockRefreshAt = now; renderRightDock(); }
+  }
+  if(now - lastSave > 3000){ save(); lastSave = now; }
+}
+
+function hdr(){
+  if(dispCash === null) dispCash = G.cash;
+  const df = G.cash - dispCash, mEl = $("money");
+  dispCash = Math.abs(df) < 1 ? G.cash : dispCash + df * .25; mEl.textContent = fmt(dispCash);
+  if(df > .5 && !mEl._b){ mEl._b = 1; mEl.classList.add("bump"); setTimeout(() => { mEl.classList.remove("bump"); mEl._b = 0; }, 350); }
+  const xf = $("xpFill"); if(xf) xf.style.width = Math.min(100, G.xp / need() * 100) + "%";
+  const dCash = $("dealerCashPill"); if(dCash) dCash.textContent = fmt(G.cash);
+  $("lvl").textContent = G.level;
+  $("rate").textContent = G.rating.toFixed(1);
+  const badge = $("reportTabBadge");
+  if(badge){
+    badge.hidden = G.reports.length === 0;
+    badge.textContent = G.reports.length;
+  }
+  const fabBadge = $("dealerFabBadge");
+  if(fabBadge) fabBadge.textContent = G.branches.length;
+}
+
+function render(){
+  updateAutoSpawnBadge();
+  hdr();
+  $("flow").textContent = `${liftCount()}/5 Lift`;
+  $("queueCount").textContent = `${G.queue.length}/${parkCapacity()}`;
+  $("branchCountPill").textContent = `${G.branches.length} / ${CITIES.length} İl`;
+  $("branchDailyPill").textContent = `+${fmt(branchDailyIncome())}/gün`;
+  $("dealerMapContainer").innerHTML = buildTurkeyMapSVG();
+
+  const sc = CITIES.find(x => x.id === selectedDealerCity) || CITIES[0];
+  const scOwned = G.branches.includes(sc.id), scHQ = G.hqCity === sc.id;
+  const st = getBranchStats(sc.id);
+  $("dealerCityPanel").innerHTML = `
+    <div class="card">
+      <div class="row">
+        <b>${sc.plate} · ${sc.name}</b>
+        ${scHQ ? '<span class="pill warn">Merkez</span>' : scOwned ? '<span class="pill ok">Aktif</span>' : `<span class="pill info num">${fmt(sc.cost)}</span>`}
+      </div>
+      <p class="s mut" style="margin:6px 0">${sc.desc}</p>
+      <div class="row s" style="margin-bottom:8px">
+        <span>Günlük Katkı: <b class="good num">+${fmt(st.daily)}</b></span>
+        <span>Ücret Bonusu: <b class="num">+%${st.bonus}</b></span>
+      </div>
+      ${!scOwned ? `<button class="pri" style="width:100%" onclick="foundBranch('${sc.id}')">${sc.name} Bayisi Kur · ${fmt(sc.cost)}</button>` : `<span class="pill ok">Bu ilde şubeniz açık</span>`}
+    </div>`;
+
+  $("dealerCityCards").innerHTML = CITIES.map(c => {
+    const owned = G.branches.includes(c.id), hq = G.hqCity === c.id, sel = selectedDealerCity === c.id;
+    return `<div class="city-mini-card ${hq?"hq":owned?"owned":""} ${sel?"sel":""}" onclick="selectDealerCity('${c.id}')">
+      <div class="row"><b>${c.plate} ${c.name}</b><span class="num s">${hq ? "Merkez" : owned ? "Aktif" : fmt(c.cost)}</span></div>
+    </div>`;
+  }).join("");
+
+  $("adStatusPill").textContent = `Oda Sv.${uLvl("lifts")}/4`;
+  $("upList").innerHTML = UPGRADE_DEFS.map(def => {
+    const cur = uLvl(def.id), max = def.tiers.length, isMax = cur >= max;
+    const nextTier = isMax ? def.tiers[max - 1] : def.tiers[cur];
+    const reqMsg = (!isMax && nextTier.req) ? nextTier.req() : "";
+    const dots = Array.from({length: max}, (_, k) => `<span class="${k < cur ? "on" : ""}"></span>`).join("");
+    return `<div class="card">
+      <div class="row"><b>${def.n}</b><span class="pill ${isMax ? "ok" : "info"} num">${cur}/${max}</span></div>
+      <div class="up-tier-dots">${dots}</div>
+      <p class="s mut" style="margin:0 0 6px">${nextTier.d}</p>
+      ${reqMsg ? `<p class="s bad" style="margin:0 0 5px">${reqMsg}</p>` : ""}
+      <div class="row"><b class="num">${isMax ? "MAX" : fmt(nextTier.p)}</b>
+        <button class="${isMax ? "" : "pri"}" ${isMax ? "disabled" : ""} onclick="upgradeTier('${def.id}')">${isMax ? "Tamam" : "Geliştir"}</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  $("staffCount").textContent = `${totalWorkers()} Usta`;
+  $("liftStaffGrid").innerHTML = Array.from({length: 5}, (_, idx) => {
+    if(idx === 0) return `<div class="card"><b>Lift 1 · Senin İstasyonun</b><p class="s mut" style="margin:3px 0 0">Araç üstündeki 🪛 tornavida ile kontrol edersin.</p></div>`;
+    const unlocked = idx < liftCount(), w = crewOf(idx), hireCost = liftHirePrice(idx);
+    if(!unlocked) return `<div class="card" style="opacity:.6"><b>Lift ${idx + 1} · Kilitli</b><p class="s mut" style="margin:3px 0 0">Geliştir sekmesinden Oda & Park Büyütme yap.</p></div>`;
+    return `<div class="card">
+      <div class="row"><b>Lift ${idx + 1}</b><span class="pill ok num">${w}/3 Usta</span></div>
+      <div class="row" style="margin-top:6px"><b class="num">${w >= 3 ? "MAX" : fmt(hireCost)}</b>
+        <button class="pri" ${w >= 3 ? "disabled" : ""} onclick="hireForLift(${idx})">${w >= 3 ? "Dolu" : "Usta Al"}</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  const hasDealer = uLvl("dealer") >= 1;
+  $("dGate").hidden = hasDealer;
+  $("dArea").hidden = !hasDealer;
+  $("stockCap").textContent = `${G.stock.length} / ${stockCapacity()}`;
+  $("market").innerHTML = G.market.map(c => `
+    <div class="card">
+      <b>${nm(c.m)}</b>
+      <p class="s mut" style="margin:3px 0 6px">${c.km.toLocaleString("tr-TR")} km · ${c.dmg ? "Tramerli" : "Temiz"}</p>
+      <div class="row"><b class="num">${fmt(c.ask)}</b><button class="pri" onclick="buyCar(${c.id})">Al</button></div>
+    </div>`).join("");
+
+  $("stock").innerHTML = G.stock.length ? G.stock.map(c => `
+    <div class="card">
+      <b>${nm(c.m)}</b>
+      <p class="s mut" style="margin:3px 0 6px">Değer: ${fmt(c.value)}</p>
+      <div class="row">
+        <button onclick="repairCar(${c.id})" ${c.eng ? "" : "disabled"}>Bakım (₺5.500)</button>
+        <button class="ok" onclick="sellCar(${c.id})">Sat</button>
+      </div>
+    </div>`).join("") : '<p class="mut s">Stok boş.</p>';
+
+  const camBar = $("vpCamBar");
+  if(camBar){
+    const cnt = liftCount();
+    let btns = `<button class="vp-cam-btn ${camPreset==="overview"?"on":""}" data-cam="overview" onclick="set3DCam('overview')">Genel</button>`;
+    for(let li = 1; li <= cnt; li++) btns += `<button class="vp-cam-btn ${camPreset==="lift"+li?"on":""}" data-cam="lift${li}" onclick="set3DCam('lift${li}')">Lift ${li}</button>`;
+    btns += `<button class="vp-cam-btn ${camPreset==="lounge"?"on":""}" data-cam="lounge" onclick="set3DCam('lounge')">Park</button>`;
+    camBar.innerHTML = btns;
+  }
+  renderRightDock();
+}
+
+function renderRightDock(){
+  const repBox = $("dockReportsSection"), adsBox = $("dockAdsSection"), wrkBox = $("dockWorkersSection"), liftBox = $("dockLiftsSection"), qBox = $("dockQueueSection");
+  if(!repBox) return;
+
+  repBox.innerHTML = G.reports.length ? G.reports.map(r => `
+    <div class="card" style="border-color:rgba(249,115,22,.45);background:rgba(42,22,10,.86)">
+      <div class="row"><b>${nm(r.m)}</b><span class="num good" style="font-weight:800">${fmt(r.fee + r.tip)}</span></div>
+      <button class="pri" style="width:100%;margin-top:6px" onclick="openReport(${r.id})">📋 Raporu Teslim Et</button>
+    </div>`).join("") : `<div class="card"><span class="s mut">Teslim bekleyen rapor yok.</span></div>`;
+
+  if(adsBox){
+    const adCdRem = getAdCooldownRemainingMs(), pendCnt = (G && G.adPendingCars) || 0, adBusy = adCdRem > 0 || pendCnt > 0;
+    adsBox.innerHTML = ADS.map(ad => `
+      <div class="card">
+        <div class="row"><b>${ad.n}</b><span class="num" style="color:#fdba74">${fmt(ad.cost)}</span></div>
+        <button class="${adBusy ? "ghost" : "pri"}" style="width:100%;margin-top:5px" ${adBusy ? "disabled" : ""} onclick="startAd('${ad.id}')">
+          ${adCdRem > 0 ? `⏳ Bekle (${formatMmSs(adCdRem)})` : pendCnt > 0 ? `🚗 Sırada (${pendCnt})` : "Reklam Ver"}
+        </button>
+      </div>`).join("");
+  }
+
+  syncWorkerStaminaArrays();
+  const workerItems = [];
+  for(let b = 1; b < liftCount(); b++){
+    for(let w = 0; w < crewOf(b); w++){
+      const stam = Math.round(WORKER_STAMINA[b][w]), rest = WORKER_RESTING[b][w];
+      workerItems.push(`<div class="card">
+        <div class="row" style="margin-bottom:3px"><b>Lift ${b+1} · Usta ${w+1}</b><span class="pill ${rest?"warn":"ok"} num">${rest?"Dinleniyor":stam+"%"}</span></div>
+        <div class="stamina-bar"><i style="width:${stam}%;background:${rest?"#f97316":stam>45?"#10b981":"#ef4444"}"></i></div>
+      </div>`);
+    }
+  }
+  wrkBox.innerHTML = workerItems.length ? workerItems.join("") : `<div class="card"><span class="s mut">Lift 1'de sen çalışıyorsun.</span></div>`;
+
+  let liftsQuickHTML = "";
+  for(let i = 1; i < liftCount(); i++){
+    const w = crewOf(i), job = G.bays[i], hireCost = liftHirePrice(i);
+    liftsQuickHTML += `<div class="card">
+      <div class="row"><b>🔧 Lift ${i+1} (${w}/3)</b><span class="s mut">${job ? nm(job.m) : "Müsait"}</span></div>
+      ${w < 3 ? `<button class="pri" style="width:100%;margin-top:5px" onclick="hireForLift(${i})">Usta Al (${fmt(hireCost)})</button>` : ""}
+    </div>`;
+  }
+  liftBox.innerHTML = liftsQuickHTML || `<div class="card"><span class="s mut">Ek lift açılmadı.</span></div>`;
+
+  qBox.innerHTML = G.queue.length ? G.queue.map((q, idx) => `
+    <div class="card"><div class="row"><b>🅿️ Park ${idx+1} · ${nm(q.m)}</b><span class="pill info num">${fmt(feeOf(q.type))}</span></div></div>
+  `).join("") : `<div class="card"><span class="s mut">Bekleyen araç yok.</span></div>`;
+}
+
+function upgradeTier(id){
+  const def = UPGRADE_DEFS.find(x => x.id === id);
+  if(!def) return;
+  const cur = uLvl(id);
+  if(cur >= def.tiers.length) return;
+  const tier = def.tiers[cur];
+  const reqMsg = tier.req ? tier.req() : "";
+  if(reqMsg){ toast(reqMsg); return; }
+  if(!spend(tier.p)) return;
+  G.upLv[id] = cur + 1;
+  while(G.bays.length < liftCount()) G.bays.push(null);
+  addXP(25 + cur*15);
+  if(id === "lifts"){ nextAutoSpawnAt = Math.min(nextAutoSpawnAt, Date.now() + getAutoSpawnIntervalMs()); set3DCam("overview"); }
+  toast(`${def.n} yükseltildi!`); render();
+}
+
+function openReport(id){
+  const r = G.reports.find(x => x.id == id);
+  if(!r) return;
+  const n = r.items.filter(i => i.bad).length;
+  const v = n == 0 ? ["TEMİZ RAPOR","#15803d"] : n <= 2 ? ["PAZARLIKLI","#c2410c"] : ["RİSKLİ ARAÇ","#be123c"];
+  $("paper").innerHTML = `
+    <h3>EKSPERTİZ RAPORU</h3>
+    <div style="font-weight:700">${nm(r.m)}</div>
+    <div style="color:#475569;font-size:11.5px;margin:2px 0 8px">${carSpecLine(r.m)}</div>
+    ${r.items.map(i => `<div class="pr ${i.bad?"bad":"ok"}"><span>${i.n}</span><span>${i.bad ? "✗ " + i.txt : "✓ Sorunsuz"}</span></div>`).join("")}
+    <div class="stamp" style="color:${v[1]};border-color:${v[1]}">${v[0]}</div>
+    <div class="row" style="margin-top:8px">
+      <button class="ok" style="flex:1" onclick="deliver(${id})">Teslim Et · ${fmt(r.fee + r.tip)}</button>
+      <button class="ghost" style="color:#0f172a;background:#e2e8f0" onclick="closePaper()">Kapat</button>
+    </div>`;
+  $("paperWrap").hidden = false;
+}
+function closePaper(){ $("paperWrap").hidden = true; }
+
+function deliver(id){
+  const r = G.reports.find(x => x.id == id);
+  if(!r) return;
+  G.cash += r.fee + r.tip;
+  playSfx("cash"); G.done++;
+  G.rating = Math.min(5, G.rating + (r.tip ? 0.06 : 0.02));
+  addXP(r.type == "premium" ? 45 : r.type == "full" ? 32 : 20);
+  G.reports = G.reports.filter(x => x.id != id);
+  toast(`+${fmt(r.fee + r.tip)} kazanıldı!`);
+  closePaper(); render();
+}
+
+function spend(n){ if(G.cash < n){ toast("Kasada yeterli para yok."); return false; } G.cash -= n; return true; }
+
+function hireForLift(bayIdx){
+  if(bayIdx < 1 || bayIdx >= liftCount()) return;
+  const cur = crewOf(bayIdx);
+  if(cur >= 3 || !spend(liftHirePrice(bayIdx))) return;
+  G.liftWorkers[bayIdx] = cur + 1;
+  syncWorkerStaminaArrays();
+  WORKER_STAMINA[bayIdx][cur] = 100; WORKER_RESTING[bayIdx][cur] = false; WORKER_PACE[bayIdx][cur] = rollWorkerPace();
+  toast(`Lift ${bayIdx + 1} için usta işe alındı!`); render();
+}
+
+function mkMarket(){
+  const ids = [...M.keys()].sort(()=>R()-0.5).slice(0,4);
+  G.market = ids.map((m, k) => {
+    const dmg = R() < 0.25, eng = R() < 0.25;
+    const v = Math.round(M[m][5]*(dmg ? 0.88 : 1)*(eng ? 0.93 : 1)/100)*100;
+    return { id: Date.now() + k, m, km: Math.round(75000 + R()*165000), dmg, eng, value: v, ask: Math.round(v*rnd(0.94, 1.08)/100)*100 };
+  });
+}
+function refreshMarket(){ if(spend(400)){ mkMarket(); render(); } }
+function buyCar(id){
+  const c = G.market.find(x => x.id == id);
+  if(!c || G.stock.length >= stockCapacity()) return;
+  const p = Math.round(c.ask*rnd(0.88, 0.95));
+  if(!spend(p)) return;
+  G.stock.push({...c, cost:p, repair:0});
+  G.market = G.market.filter(x => x.id != id);
+  toast(`${fmt(p)} karşılığında alındı.`); render();
+}
+function repairCar(id){
+  const c = G.stock.find(x => x.id == id);
+  if(!c || !c.eng || !spend(5500)) return;
+  c.repair += 5500; c.eng = false; c.value += 8200; render();
+}
+function sellCar(id){
+  const c = G.stock.find(x => x.id == id);
+  if(!c) return;
+  const o = Math.round(c.value * (uLvl("dealer") >= 3 ? 1.06 : 1.0) * rnd(0.96, 1.12));
+  G.cash += o; G.stock = G.stock.filter(x => x.id != id); addXP(18);
+  toast(`Satıldı: ${fmt(o)}`); render();
+}
+
+document.querySelectorAll("#dockNav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#dockNav button").forEach(x => x.classList.toggle("on", x == b));
+  document.querySelectorAll("#rightDock .page").forEach(x => x.classList.toggle("on", x.id == b.dataset.tab));
+  render();
+});
+
+let camPreset = "overview";
+let camOrbit = { theta: 0.14, phi: 0.94, radius: 27, targetX: -2.0, targetY: 1.5, targetZ: 2.0 };
+let isDragging3D = false, prevMouse = { x: 0, y: 0 }, pinchDist = 0;
+
+function set3DCam(preset){
+  camTw = null; camPreset = preset; playSfx("click");
+  document.querySelectorAll(".vp-cam-btn").forEach(b => b.classList.toggle("on", b.dataset.cam === preset));
+  const cnt = liftCount();
+  const leftEdge = -10.5, rightEdge = cnt === 1 ? 2.5 : (LIFT_X_POS[cnt - 1] + 5.0);
+  const midX = (leftEdge + rightEdge) / 2;
+  if(preset === "overview"){
+    camOrbit = { theta: 0.14, phi: 0.94, radius: (cnt === 1 ? 27 : 31 + (cnt - 1) * 3.0), targetX: midX, targetY: 1.5, targetZ: 2.0 };
+  } else if(preset.startsWith("lift")){
+    const idx = Math.max(0, Math.min(4, parseInt(preset.replace("lift",""), 10) - 1));
+    camOrbit = { theta: 0.25, phi: 1.0, radius: 12.6, targetX: LIFT_X_POS[idx], targetY: 1.7, targetZ: 0.2 };
+  } else if(preset === "lounge"){
+    camOrbit = { theta: 0.0, phi: 0.96, radius: 19.0, targetX: midX, targetY: 1.1, targetZ: 9.0 };
+  }
+}
+
+/* ===== 3D SAHNE MOTORU (SICAK ENDÜSTRİYEL GARAJ PALETİ) ===== */
+const LIFT_X_POS=[-4.0,3.6,11.2,18.8,26.4], PARK_X_POS=[-4.0,3.6,11.2,18.8,26.4];
+const IS_MOB=/Android|Mobile|iP(hone|ad|od)/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const g3C=h=>new THREE.Color(h).convertSRGBToLinear();
+let _g3s=11;const g3r=()=>(_g3s=(_g3s*16807)%2147483647)/2147483647;
+function g3Canvas(w,h,fn){const c=document.createElement("canvas");c.width=w;c.height=h;fn(c.getContext("2d"),w,h);return c;}
+function g3Tex(c,rx,ry){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);t.anisotropy=4;t.encoding=THREE.sRGBEncoding;return t;}
+function g3M(p,r,s){return new THREE.Matrix4().compose(new THREE.Vector3(p[0],p[1],p[2]),new THREE.Quaternion().setFromEuler(new THREE.Euler(r?r[0]:0,r?r[1]:0,r?r[2]:0)),new THREE.Vector3(s?s[0]:1,s?s[1]:1,s?s[2]:1));}
+function g3Merge(parts){const P=[],N=[],U=[],K=[];
+  for(const p of parts){const g=p.g.index?p.g.toNonIndexed():p.g.clone();if(p.m)g.applyMatrix4(p.m);
+    const a=g.attributes.position.array,n=g.attributes.normal.array,u=g.attributes.uv?g.attributes.uv.array:null,cnt=a.length/3;
+    for(let i=0;i<a.length;i++){P.push(a[i]);N.push(n[i]);}
+    for(let i=0;i<cnt;i++)U.push(u?u[i*2]:0,u?u[i*2+1]:0);
+    const c=p.c!=null?g3C(p.c):{r:1,g:1,b:1};for(let i=0;i<cnt;i++)K.push(c.r,c.g,c.b);g.dispose();}
+  const o=new THREE.BufferGeometry();o.setAttribute("position",new THREE.Float32BufferAttribute(P,3));o.setAttribute("normal",new THREE.Float32BufferAttribute(N,3));
+  o.setAttribute("uv",new THREE.Float32BufferAttribute(U,2));o.setAttribute("color",new THREE.Float32BufferAttribute(K,3));return o;}
+const g3Bx=(a,x,y,z,w,h,d,c)=>a.push({g:new THREE.BoxGeometry(w,h,d),m:g3M([x,y,z]),c});
+const g3Cy=(a,x,y,z,r1,r2,h,c,s)=>a.push({g:new THREE.CylinderGeometry(r1,r2,h,s||12),m:g3M([x,y,z]),c});
+function g3Env(night){return g3Canvas(512,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);
+  if(night){g.addColorStop(0,"#090a0f");g.addColorStop(.5,"#262932");g.addColorStop(.5,"#111317");g.addColorStop(1,"#08090c");}
+  else{g.addColorStop(0,"#6c8ba8");g.addColorStop(.5,"#f0ece4");g.addColorStop(.5,"#757d72");g.addColorStop(1,"#41493f");}
+  x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle=night?"#fdba74":"#fff";x.globalAlpha=night?.35:.95;x.fillRect(w*.18,h*.06,w*.26,h*.1);x.fillRect(w*.6,h*.09,w*.2,h*.08);x.globalAlpha=1;
+  x.fillStyle=night?"#0b0e14":"#8d98a1";for(let i=0;i<46;i++)x.fillRect(g3r()*w,h*.5-g3r()*h*.1,6+g3r()*14,h*.12);});}
+function g3Facade(){const cell=(x,fn)=>{for(let r=0;r<4;r++)for(let c=0;c<4;c++)fn(x,c*64+9,r*64+10);};
+  return[g3Canvas(256,256,x=>{x.fillStyle="#d6d3cd";x.fillRect(0,0,256,256);for(let i=0;i<500;i++){x.fillStyle=`rgba(0,0,0,${g3r()*.05})`;x.fillRect(g3r()*256,g3r()*256,2,2);}
+    cell(x,(x,X,Y)=>{const g=x.createLinearGradient(0,Y,0,Y+42);g.addColorStop(0,"#78716c");g.addColorStop(1,"#292524");x.fillStyle=g;x.fillRect(X,Y,46,42);x.fillStyle="rgba(255,255,255,.45)";x.fillRect(X,Y+42,46,3);});}),
+   g3Canvas(256,256,x=>{x.fillStyle="#000";x.fillRect(0,0,256,256);cell(x,(x,X,Y)=>{if(g3r()<.38){x.fillStyle=g3r()<.7?"#fed7aa":"#e4e4e7";x.fillRect(X,Y,46,42);}});})];}
+function g3Building(parts,x,z,w,h,d,col){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv;
+  for(let f=0;f<6;f++)for(let i=0;i<4;i++){const k=f*4+i;if(f===2||f===3)uv.setXY(k,.003,.003);else uv.setXY(k,uv.getX(k)*(f<2?d:w)/9.6,uv.getY(k)*h/12.8);}
+  parts.push({g,m:g3M([x,h/2,z]),c:col});}
+function g3Tree(parts,x,z,s,slim){parts.push({g:new THREE.CylinderGeometry(.16*s,.26*s,2*s,7),m:g3M([x,s,z]),c:0x5a3d28});
+  const bl=slim?[[0,3.4,0,.9,2.4],[0,5,0,.7,1.7]]:[[0,2.9,0,1.35,1],[.7,3.5,.2,1,1],[-.6,3.4,-.3,1.05,1],[0,4.2,0,.9,1]];
+  bl.forEach(([bx,by,bz,r,sy],i)=>{const g=new THREE.SphereGeometry(r,9,7),p=g.attributes.position;
+    for(let k=0;k<p.count;k++){const px=p.getX(k),py=p.getY(k),pz=p.getZ(k),n=1+.16*Math.sin(px*5.1+py*3.7+pz*4.3+i);p.setXYZ(k,px*n,py*n*sy,pz*n);}
+    g.computeVertexNormals();parts.push({g,m:g3M([x+bx*s,by*s,z+bz*s],null,[s,s,s]),c:[0x2f6b3a,0x3d8548,0x2a5f33,0x49934f][(i+Math.floor(x))&3]});});}
+function g3Mountains(){const nx=70,nz=7,P=[],K=[],I=[];
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=-330+i*660/nx,z=-230+j*8,e=Math.sin(x*.021+j*.3)+.55*Math.sin(x*.057+2)+.3*Math.sin(x*.13+j),h=Math.max(0,e+1.1)*34*Math.pow(1-j/nz,1.1);
+    P.push(x,h-1,z);const c=g3C(h>40?0xd6d3d1:h>20?0x78716c:0x576b56);K.push(c.r,c.g,c.b);}
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;I.push(a,b,a+1,b,b+1,a+1);}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.setAttribute("color",new THREE.Float32BufferAttribute(K,3));g.setIndex(I);g.computeVertexNormals();return g;}
+function g3Sign(t,sub,acc,w,h){return g3Tex(g3Canvas(w,h,x=>{const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,"#1c1f24");gr.addColorStop(1,"#0e1013");x.fillStyle=gr;x.fillRect(0,0,w,h);
+  x.strokeStyle=acc;x.lineWidth=h*.04;x.strokeRect(h*.04,h*.04,w-h*.08,h-h*.08);x.fillStyle=acc;x.fillRect(h*.14,h*.2,h*.05,h*.6);x.fillStyle="#f4f4f5";x.textBaseline="middle";
+  x.font=`800 ${Math.min(h*.42,(w-h*.5)/Math.max(6,t.length*.62))}px sans-serif`;x.fillText(t,h*.3,h*.42,w-h*.5);x.fillStyle="#fdba74";x.font=`700 ${h*.2}px sans-serif`;x.fillText(sub,h*.3,h*.76,w-h*.5);}));}
+
+const G3_ST={sedan:{f:2.3,r:-2.3,wz:1.38,nose:.66,hood:.9,tail:.97,cab:[[1.05,.97],[.4,1.42],[-.75,1.42],[-1.45,.97]]},
+ hatch:{f:2.05,r:-2.05,wz:1.22,nose:.64,hood:.88,tail:.9,cab:[[.9,.95],[.3,1.44],[-1.5,1.44],[-1.98,.8]]},
+ wagon:{f:2.4,r:-2.4,wz:1.45,nose:.66,hood:.9,tail:.98,cab:[[1.12,.97],[.5,1.44],[-1.85,1.44],[-2.32,.98]]}};
+let G3M=null;const G3CG={},G3PM={},G3W={};
+function g3Chaikin(p,n){while(n--){const q=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75]);}p=q;}return p;}
+function g3Prof(p,w,bev){const g=new THREE.ExtrudeGeometry(new THREE.Shape(p.map(v=>new THREE.Vector2(v[0],v[1]))),{depth:w-2*bev,bevelEnabled:true,bevelThickness:bev,bevelSize:bev*.8,bevelSegments:3,curveSegments:1});
+  g.translate(0,0,-(w-2*bev)/2);g.rotateY(-Math.PI/2);return g;}
+function g3CarGeo(st){if(G3CG[st])return G3CG[st];const s=G3_ST[st]||G3_ST.sedan,R=.43,wy=.36,b=.27,cb=s.cab,p=[[s.r,b]];
+  for(const sg of[-1,1]){const wz=sg*s.wz;p.push([wz-R,b],[wz-R,wy]);for(let i=1;i<10;i++){const a=Math.PI-i*Math.PI/10;p.push([wz+R*Math.cos(a),wy+R*Math.sin(a)]);}p.push([wz+R,wy],[wz+R,b]);}
+  p.push([s.f,b],[s.f+.02,.5],[s.f-.05,s.nose],[s.f-.9,s.hood],[cb[0][0]+.1,.96]);
+  const tb=Math.max(cb[3][0]-.1,s.r+.06);p.push([tb,.96]);if(tb>s.r+.5)p.push([s.r+.35,s.tail],[s.r+.02,s.tail-.12]);else p.push([s.r+.02,.8]);p.push([s.r,.5]);
+  const bz=(cb[0][0]+cb[3][0])/2+.05,zc=(s.f+s.r)/2,ry=cb[1][1],paint=[{g:g3Prof(g3Chaikin(p,2),1.86,.07)}];
+  paint.push({g:g3Prof(g3Chaikin([[cb[1][0]+.04,ry],[cb[2][0]-.02,ry],[cb[2][0]-.1,ry-.08],[cb[1][0]+.1,ry-.08]],1),1.5,.05)});
+  const cc=[(cb[0][0]+cb[2][0])/2,1.2],pil=(a,c)=>{const dx=c[0]-a[0],dy=c[1]-a[1],l=Math.hypot(dx,dy);let nx=-dy/l*.07,ny=dx/l*.07;if(nx*(cc[0]-a[0])+ny*(cc[1]-a[1])<0){nx=-nx;ny=-ny;}
+    [-1,1].forEach(sx=>paint.push({g:g3Prof([a,c,[c[0]+nx,c[1]+ny],[a[0]+nx,a[1]+ny]],.07,.012),m:g3M([sx*.745,0,0])}));};
+  pil(cb[0],cb[1]);pil(cb[2],cb[3]);[-1,1].forEach(sx=>{paint.push({g:new THREE.BoxGeometry(.07,.46,.09),m:g3M([sx*.745,1.2,bz])});paint.push({g:new THREE.BoxGeometry(.14,.1,.2),m:g3M([sx*.99,1.02,cb[0][0]-.1])});});
+  paint.push({g:new THREE.BoxGeometry(.08,.07,.22),m:g3M([0,ry+.04,cb[2][0]-.3])});if(st==="sedan")paint.push({g:new THREE.BoxGeometry(1.3,.035,.2),m:g3M([0,s.tail+.09,s.r+.45])});
+  const glass=g3Prof(g3Chaikin(cb.map(v=>[v[0],.96+(v[1]-.96)*.87]),2),1.6,.02),T=[],L=[],W=[],cyl=(r,w,c,n)=>{const g=new THREE.CylinderGeometry(r,r,w,n);g.rotateZ(Math.PI/2);return{g,c};};
+  g3Bx(T,0,.3,zc,1.62,.22,s.f-s.r-.4,0x0d0f13);g3Bx(T,0,.37,s.f+.02,1.5,.16,.1,0x15181d);g3Bx(T,0,.37,s.r-.02,1.5,.16,.1,0x15181d);g3Bx(T,0,.6,s.f+.03,.9,.17,.06,0x0a0b0d);g3Bx(T,0,.71,s.f+.03,.95,.025,.06,0xb8c0c8);
+  for(let k=-3;k<=3;k++)g3Bx(T,k*.12,.6,s.f+.06,.012,.15,.01,0x3a3f46);
+  g3Bx(T,0,.45,s.f+.05,.5,.12,.03,0xe8e8e8);g3Bx(T,0,.62,s.r-.04,.5,.12,.03,0xe8e8e8);
+  g3Bx(T,0,1.0,cb[0][0]-.4,1.45,.14,.4,0x17181b);g3Bx(T,0,.99,bz-.6,1.4,.14,.45,0x3a2f28);g3Bx(T,0,1.18,bz-.85,1.4,.4,.1,0x3a2f28);
+  T.push({g:new THREE.TorusGeometry(.12,.016,6,14),m:g3M([-.4,1.1,cb[0][0]-.55],[-1,0,0]),c:0x0c0c0e});
+  [-.4,.4].forEach(x=>{g3Bx(T,x,.99,bz+.55,.46,.14,.5,0x3a2f28);T.push({g:new THREE.BoxGeometry(.46,.42,.1),m:g3M([x,1.19,bz+.3],[-.12,0,0]),c:0x3a2f28});});
+  [-1,1].forEach(sx=>{g3Bx(T,sx*.94,.33,zc,.05,.1,s.f-s.r-.9,0x14171c);g3Bx(T,sx*.81,.975,(cb[0][0]+cb[3][0])/2,.012,.016,cb[0][0]-cb[3][0]-.1,0xb8c0c8);
+    [cb[0][0]-.55,bz,bz-1.0].forEach(z=>g3Bx(T,sx*.935,.72,z,.012,.5,.012,0x0b0d10));[bz-.35,bz+.35].forEach(z=>g3Bx(T,sx*.94,.84,z,.015,.03,.18,0xd5dbe1));
+    [-s.wz,s.wz].forEach(z=>T.push({...cyl(.43,.34,0x090a0c,20),m:g3M([sx*.72,wy,z])}));
+    T.push({g:Object.assign(new THREE.CylinderGeometry(.04,.04,.12,8),{}).rotateX(Math.PI/2),m:g3M([sx*.55,.3,s.r-.06]),c:0xc8d0d8});
+    g3Bx(T,sx*.66,.64,s.f+.0,.5,.15,.08,0x0b0c0f);g3Bx(L,sx*.66,.64,s.f+.03,.4,.1,.07,0xf4fbff);g3Bx(L,sx*.66,.56,s.f+.03,.32,.02,.06,0xdff3ff);g3Bx(L,sx*.66,.75,s.r-.02,.5,.09,.08,0xff2f4a);});
+  g3Bx(L,0,.76,s.r-.02,1.0,.04,.06,0xcc1f36);
+  W.push(cyl(.36,.25,0x14161a,24),cyl(.345,.262,0x1c1e22,24),cyl(.245,.268,0x30353c,20),cyl(.2,.2,0x3a3f46,14),cyl(.06,.29,0xe5e9ee,10));
+  for(let k=0;k<5;k++)W.push({g:new THREE.BoxGeometry(.28,.42,.05),m:g3M([0,0,0],[k*Math.PI/5,0,0]),c:0xd8dee4});W.push({g:new THREE.BoxGeometry(.1,.1,.06),m:g3M([-.1,-.12,0]),c:0xd22030});
+  return G3CG[st]={paint:g3Merge(paint),glass,trim:g3Merge(T),lamp:g3Merge(L),wheel:g3Merge(W),wz:s.wz};}
+function g3Paint(hex){const k=String(hex);return G3PM[k]||(G3PM[k]=IS_MOB?new THREE.MeshStandardMaterial({color:g3C(hex),metalness:.55,roughness:.28,envMapIntensity:1.15}):
+  new THREE.MeshPhysicalMaterial({color:g3C(hex),metalness:.5,roughness:.3,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.2}));}
+function create3DCar(hex,style){const G=g3CarGeo(style),g=new THREE.Group(),mk=(geo,mat,sh)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=!!sh;g.add(m);return m;};
+  mk(G.paint,g3Paint(hex),1);mk(G.glass,G3M.glass);mk(G.trim,G3M.trim,1);mk(G.lamp,G3M.lamp);g.userData.wheels=[];
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{const w=mk(G.wheel,G3M.wheel,1);w.position.set(sx*.8,.36,sz*G.wz);g.add(w);g.userData.wheels.push(w);});
+  const bl=new THREE.Mesh(new THREE.PlaneGeometry(2.7,5.6),G3M.blob);bl.rotation.x=-Math.PI/2;bl.position.y=.012;g.add(bl);g.userData.blob=bl;return g;}
+
+function create3DWorker(cap,suit,lead){const g=new THREE.Group(),gm=(k,f)=>G3W[k]||(G3W[k]=f()),v=(cap+suit)%4,sk=[0xe8b896,0xc68c5e,0x8d5a3b,0xf1c9a5][v],hr=[0x2b1d12,0x111111,0x5a3a1e,0x777777][(v+1)%4],vest=lead?0xf97316:0x10b981;
+  const S=(r,x,y,z,sx,sy,sz,c,w,h)=>({g:new THREE.SphereGeometry(r,w||12,h||10),m:g3M([x,y,z],null,[sx,sy,sz]),c}),Cy=(r1,r2,h,x,y,z,sx,sz,c,n)=>({g:new THREE.CylinderGeometry(r1,r2,h,n||14),m:g3M([x,y,z],null,[sx,1,sz]),c});
+  const body=gm("b"+cap+suit+lead,()=>g3Merge([Cy(.17,.19,.26,0,.82,0,1,.68,suit),Cy(.215,.18,.6,0,1.15,0,1,.62,suit),Cy(.222,.19,.36,0,1.12,0,1,.66,vest),Cy(.226,.226,.035,0,1.03,0,1,.66,0xe5e7eb),Cy(.226,.226,.035,0,1.22,0,1,.66,0xe5e7eb),
+    Cy(.184,.184,.04,0,.93,0,1,.68,0x1c1917),Cy(.05,.055,.09,0,1.52,0,1,1,sk),S(.115,0,1.64,0,1,1.12,1.02,sk,16,12),S(.03,-.115,1.63,0,1,1.2,.8,sk),S(.03,.115,1.63,0,1,1.2,.8,sk),S(.016,-.04,1.65,.1,1,1,.7,0x1b1b1b,8,6),S(.016,.04,1.65,.1,1,1,.7,0x1b1b1b,8,6),S(.022,0,1.61,.115,1,1.2,1,sk,8,6),
+    S(.124,0,1.665,-.01,1,.8,1.05,hr,14,8),{g:new THREE.SphereGeometry(.14,16,8,0,Math.PI*2,0,Math.PI/2),m:g3M([0,1.68,0],null,[1,1.05,1.08]),c:cap},Cy(.152,.152,.022,0,1.675,0,1,1.07,cap,18),{g:new THREE.BoxGeometry(.2,.02,.1),m:g3M([0,1.672,.15]),c:cap},
+    {g:new THREE.BoxGeometry(.09,.1,.05),m:g3M([.2,.82,0]),c:0x78716c}]));
+  const leg=gm("leg"+suit,()=>g3Merge([Cy(.078,.052,.8,0,-.4,0,1,1,0x1f2a3a,10),S(.058,0,-.4,.01,1,.7,1,0x1f2a3a,8,6),{g:new THREE.BoxGeometry(.13,.1,.25),m:g3M([0,-.78,.05]),c:0x141414},{g:new THREE.BoxGeometry(.135,.03,.255),m:g3M([0,-.835,.05]),c:0x4b5563}]));
+  const arm=(tool)=>gm("arm"+suit+tool,()=>g3Merge([S(.066,0,0,0,1,1,1,suit),Cy(.052,.045,.56,0,-.28,0,1,1,suit,10),S(.05,0,-.6,0,1,1,1,0x374151,8,6)].concat(tool==2?[{g:new THREE.BoxGeometry(.03,.03,.3),m:g3M([0,-.62,.12]),c:0xcbd5e1},{g:new THREE.BoxGeometry(.06,.05,.05),m:g3M([0,-.62,.27]),c:0xcbd5e1}]:tool==1?[{g:new THREE.BoxGeometry(.03,.3,.22),m:g3M([.04,-.55,.1]),c:0xf97316}]:[])));
+  const mk=(geo,x,y)=>{const p=new THREE.Group();p.position.set(x,y,0);const m=new THREE.Mesh(geo,G3M.wk);m.castShadow=true;p.add(m);g.add(p);return p;};
+  const bm=new THREE.Mesh(body,G3M.wk);bm.castShadow=true;g.add(bm);
+  g.userData={legL:mk(leg,-.095,.82),legR:mk(leg,.095,.82),armL:mk(arm(lead?1:0),-.275,1.43),armR:mk(arm(lead?0:2),.275,1.43)};return g;}
+
+const G3_KF=[[0,0x090b10,0x1c1f26,0xa1a1aa,.3,.4,1],[5.5,0x090b10,0x1c1f26,0xa1a1aa,.3,.4,1],[6.8,0x64748b,0xfdba74,0xffedd5,1,.5,.3],[8.5,0x6b8cae,0xe7e5e4,0xfff7ed,1.3,.55,0],
+ [16,0x6b8cae,0xe7e5e4,0xfff7ed,1.3,.55,0],[18,0x57534e,0xfb923c,0xfed7aa,1,.5,.25],[19.5,0x090b10,0x1c1f26,0xa1a1aa,.3,.4,1],[24,0x090b10,0x1c1f26,0xa1a1aa,.3,.4,1]];
+
+class Workshop3DInstance{
+  constructor(canvas){
+    this.canvas=canvas;this.acc=0;this.nf=0;this.frames=0;this.q=2;this.curMaxLifts=0;
+    const r=this.renderer=new THREE.WebGLRenderer({canvas,antialias:!IS_MOB||(window.devicePixelRatio||1)<2,powerPreference:"high-performance",alpha:false});
+    r.outputEncoding=THREE.sRGBEncoding;r.shadowMap.enabled=true;r.shadowMap.type=IS_MOB?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
+    this.basePR=Math.min(window.devicePixelRatio||1,IS_MOB?2:1.75);this.pr=this.basePR;
+    const sc=this.scene=new THREE.Scene();sc.fog=new THREE.Fog(0xe7e5e4,70,520);this.camera=new THREE.PerspectiveCamera(42,1.6,.5,1000);
+    const pm=new THREE.PMREMGenerator(r),et=n=>{const t=new THREE.CanvasTexture(g3Env(n));t.encoding=THREE.sRGBEncoding;t.mapping=THREE.EquirectangularReflectionMapping;const e=pm.fromEquirectangular(t).texture;t.dispose();return e;};
+    this.envD=et(false);this.envN=et(true);pm.dispose();sc.environment=this.envD;
+    const std=(o)=>new THREE.MeshStandardMaterial(o),rad=(a)=>g3Tex(g3Canvas(128,128,x=>{const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,`rgba(${a},1)`);g.addColorStop(1,`rgba(${a},0)`);x.fillStyle=g;x.fillRect(0,0,128,128);}));
+    G3M={wk:std({vertexColors:true,roughness:.7,metalness:.05}),glass:std({color:g3C(0x0b141c),roughness:.05,metalness:.8,envMapIntensity:1.6,transparent:true,opacity:.5,depthWrite:false}),trim:std({vertexColors:true,roughness:.6,metalness:.2,envMapIntensity:.5}),
+      lamp:new THREE.MeshBasicMaterial({vertexColors:true}),wheel:std({vertexColors:true,roughness:.5,metalness:.6,envMapIntensity:.8}),matte:std({vertexColors:true,roughness:.8,metalness:.05,envMapIntensity:.35}),
+      metal:std({vertexColors:true,roughness:.32,metalness:.85,envMapIntensity:.9}),emit:new THREE.MeshBasicMaterial({vertexColors:true}),
+      glassT:new THREE.MeshStandardMaterial({color:g3C(0xd6d3d1),transparent:true,opacity:.14,roughness:.08,metalness:.3,depthWrite:false}),
+      blob:new THREE.MeshBasicMaterial({map:rad("0,0,0"),transparent:true,depthWrite:false,opacity:.55,fog:false}),
+      pool:new THREE.MeshBasicMaterial({map:rad("255,244,230"),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.15,fog:false})};
+    this.hemi=new THREE.HemisphereLight(0xffffff,g3C(0x3b4a3a),.5);this.sun=new THREE.DirectionalLight(0xffffff,1.3);this.sun.castShadow=true;
+    this.sun.shadow.mapSize.set(IS_MOB?1024:2048,IS_MOB?1024:2048);this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.03;this.sun.shadow.camera.near=1;this.sun.shadow.camera.far=160;
+    sc.add(this.hemi,this.sun,this.sun.target);
+    this.skyMat=new THREE.ShaderMaterial({uniforms:{top:{value:new THREE.Color()},bot:{value:new THREE.Color()},sunC:{value:new THREE.Color()},sunD:{value:new THREE.Vector3(0,1,0)}},side:THREE.BackSide,depthWrite:false,fog:false,
+      vertexShader:"varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader:"uniform vec3 top,bot,sunC,sunD;varying vec3 vP;void main(){float h=clamp(vP.y,0.,1.);vec3 c=mix(bot,top,pow(h,.55));float s=max(dot(normalize(vP),sunD),0.);c+=sunC*(pow(s,500.)*1.3+pow(s,10.)*.22);gl_FragColor=vec4(c,1.);}"});
+    this.sky=new THREE.Mesh(new THREE.SphereGeometry(600,24,12),this.skyMat);this.sky.frustumCulled=false;this.sky.renderOrder=-1;sc.add(this.sky);
+    this.dyn=new THREE.Group();sc.add(this.dyn);this.pools=[];this.buildEnv();
+    this.waitingCars3D=[];this.waitingCarModels=[-1,-1,-1,-1,-1];this.carMeshes=[null,null,null,null,null];this.carIdxs=[-1,-1,-1,-1,-1];
+    this.player3D=create3DWorker(0xf97316,0x27272a,true);sc.add(this.player3D);this.bayWorkers3D=[[],[],[],[],[]];
+    const wp=[[0xf97316,0x27272a],[0x10b981,0x3f3f46],[0xe4e4e7,0x18181b]];
+    for(let b=1;b<5;b++)for(let w=0;w<3;w++){const wk=create3DWorker(wp[w][0],wp[w][1],false);wk.visible=false;sc.add(wk);this.bayWorkers3D[b].push(wk);}
+    this.pedestrians=[[0xf97316,0x18181b],[0x10b981,0x27272a],[0xe4e4e7,0x3f3f46],[0xfbbf24,0x18181b]].map(([c,s],i)=>{const p=create3DWorker(c,s,false);p.userData.baseX=-34+i*24;p.position.set(-34+i*24,.06,i%2?24.4:12.5);sc.add(p);return p;});
+    this.roadTraffic=[{col:0xf97316,style:"sedan",x:-65,z:16.3,dir:1,spd:9.2},{col:0xe4e4e7,style:"hatch",x:-5,z:16.3,dir:1,spd:7.8},{col:0x10b981,style:"wagon",x:45,z:16.3,dir:1,spd:8.4},
+      {col:0x27272a,style:"wagon",x:75,z:20.1,dir:-1,spd:9.6},{col:0xef4444,style:"sedan",x:15,z:20.1,dir:-1,spd:8.2},{col:0xfbbf24,style:"hatch",x:-45,z:20.1,dir:-1,spd:8.8}].map(sp=>{
+      const c=create3DCar(sp.col,sp.style);c.traverse(o=>{o.castShadow=false;});c.rotation.y=sp.dir>0?Math.PI/2:-Math.PI/2;c.position.set(sp.x,.04,sp.z);c.userData.sp=sp;sc.add(c);return c;});
+    this.rebuildBuildingAndLifts(1);
+  }
+  buildEnv(){
+    const sc=this.scene,mt=[],mtl=[],em=[],city=[],trees=[],pl=(w,d,x,y,z,mat)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;sc.add(m);return m;};
+    const asph=(x,w,h)=>{x.fillStyle="#2c3036";x.fillRect(0,0,w,h);for(let i=0;i<3000;i++){const v=40+g3r()*40|0;x.fillStyle=`rgba(${v},${v},${v+4},.5)`;x.fillRect(g3r()*w,g3r()*h,1.5,1.5);}};
+    const grass=g3Tex(g3Canvas(256,256,x=>{x.fillStyle="#4e7c46";x.fillRect(0,0,256,256);x.globalAlpha=.35;for(let i=0;i<2500;i++){x.fillStyle=["#3f6b3b","#5b8a4f","#476f40","#679a58"][i&3];x.fillRect(g3r()*256,g3r()*256,2,3);}}),70,50);
+    pl(700,500,12,-.05,14,new THREE.MeshStandardMaterial({map:grass,roughness:1,envMapIntensity:.15}));
+    this.asphC=g3Canvas(256,256,asph);
+    const roadT=g3Tex(g3Canvas(512,256,(x,w,h)=>{asph(x,w,h);x.fillStyle="#e8e8e0";x.fillRect(0,6,w,4);x.fillRect(0,h-10,w,4);x.fillRect(20,h/2-3,216,6);}),700/16,1),roadM=new THREE.MeshStandardMaterial({map:roadT,roughness:.9,envMapIntensity:.2});
+    pl(700,10.4,12,.02,18.2,roadM);pl(700,8,12,.02,-63,roadM);
+    const pv=g3Tex(g3Canvas(128,128,x=>{x.fillStyle="#7b8590";x.fillRect(0,0,128,128);x.strokeStyle="rgba(0,0,0,.25)";x.lineWidth=2;x.strokeRect(0,0,128,128);x.strokeRect(0,64,128,64);}),350,1),pvM=new THREE.MeshStandardMaterial({map:pv,roughness:.9,envMapIntensity:.2});
+    pl(700,1,12,.06,12.5,pvM);pl(700,2.2,12,.06,24.5,pvM);g3Bx(mt,12,.08,13.05,700,.14,.2,0xc3cad2);g3Bx(mt,12,.08,23.35,700,.14,.2,0xc3cad2);
+    for(let x=-86;x<=104;x+=19){g3Cy(mtl,x,3.2,12.5,.07,.1,6.4,0x27272a,8);g3Bx(mtl,x+.55,6.4,12.5,1.2,.08,.08,0x27272a);g3Bx(em,x+1.1,6.32,12.5,.5,.1,.25,0xffedd5);}
+    const tints=[0xa8a29e,0xd6d3d1,0x78716c,0xc7c2ba,0x8a847d,0xb5afa8];
+    [[-78,-82,13,38,11],[-58,-91,17,54,13],[-35,-104,12,31,10],[-12,-96,16,47,12],[13,-112,14,62,13],[39,-100,18,43,12],[66,-88,14,36,11],[86,-112,18,58,14],[-94,-48,12,29,10],[101,-55,13,34,10]].forEach((b,i)=>g3Building(city,b[0],b[1],b[2],b[3],b[4],tints[i%6]));
+    for(const sd of[-1,1]){for(let row=0;row<3;row++)for(let c=0;c<9;c++)g3Building(city,sd*(48+c*10.5+(row%2)*4),-34-row*19,6.5+((c+row)%3)*1.8,10+((c*7+row*11)%9)*2.3,7+((c*2+row)%3)*1.5,tints[(c+row*2)%6]);
+      for(let row=0;row<2;row++)for(let c=0;c<8;c++)g3Building(city,sd*(54+c*12+(row%2)*4),58+row*22,7+((c+row)%3)*1.5,12+((c*5+row*7)%8)*2.1,8+((c*2+row)%3),tints[(c+row+2)%6]);}
+    const [fb,fl]=g3Facade();this.cityMat=new THREE.MeshStandardMaterial({map:g3Tex(fb),emissiveMap:g3Tex(fl),emissive:0xffffff,emissiveIntensity:0,vertexColors:true,roughness:.8,metalness:.05,envMapIntensity:.3});
+    [["OTO YIKAMA","#f97316",-26,0x27272a],["KAFE & LOUNGE","#fbbf24",-12,0x3f3f46],["LASTİK PARK","#10b981",2.5,0x18181b],["AKSESUAR","#ef4444",17.5,0x292524],["SERVİS MARKET","#f97316",32.5,0x27272a],["OTO KUAFÖR","#14b8a6",47.5,0x1c1917]].forEach(([t,a,x,c])=>{
+      g3Building(city,x,29,8.4,4.4,5.4,c);const s=new THREE.Mesh(new THREE.PlaneGeometry(6,.94),new THREE.MeshBasicMaterial({map:g3Sign(t,"CADDE DÜKKANI",a,1024,160)}));s.rotation.y=Math.PI;s.position.set(x,3.6,26.25);sc.add(s);g3Bx(mt,x,1.3,26.25,6.4,2.2,.1,0xd4d4d8);});
+    const tl=[[-15.5,-8.5],[-18,-2.5],[-16.2,3.5],[-15,8.5],[-26,-11.5],[-36,-9.5],[-46,-4.5],[-35,7.5],[36.5,-8.5],[37.5,3.5],[38,8.8],[52,-10.5],[62,-5.5],[-8,-14.5],[7.5,-14.8],[22.5,-14.5]];
+    tl.forEach((t,i)=>g3Tree(trees,t[0],t[1],1.15+(i%3)*.07,i%4===3));
+    for(let i=0;i<22;i++){const x=-110+i*11.5;if(x>-18&&x<40)continue;g3Tree(trees,x,-18-(i%3)*4,.9+(i%3)*.12,i%5===0);}
+    for(const sd of[-1,1])for(let i=0;i<14;i++)g3Tree(trees,sd*(48+(i%7)*13),-88-Math.floor(i/7)*20,.85+(i%4)*.1,i%3===0);
+    const add=(p,m,sh)=>{const o=new THREE.Mesh(g3Merge(p),m);o.castShadow=o.receiveShadow=!!sh;sc.add(o);return o;};
+    add(mt,G3M.matte,0);add(mtl,G3M.metal,0);add(em,G3M.emit);add(trees,G3M.matte,0);add(city,this.cityMat,0);
+    const mo=new THREE.Mesh(g3Mountains(),G3M.matte);sc.add(mo);
+  }
+  rebuildBuildingAndLifts(n){
+    if(this.curMaxLifts===n)return;this.curMaxLifts=n;const D=this.dyn;this.pools=[];
+    while(D.children.length){const o=D.children[0];D.remove(o);o.traverse(k=>{if(k.geometry)k.geometry.dispose();if(k.userData.own){if(k.material.map)k.material.map.dispose();k.material.dispose();}});}
+    const L=-9.6,Rr=n===1?1.6:LIFT_X_POS[n-1]+4.2,W=Rr-L,cx=(L+Rr)/2,H=6.2,mt=[],mtl=[],em=[],own=m=>{m.userData.own=true;return m;};
+    if(!this.floorT){this.floorT=g3Tex(g3Canvas(256,256,x=>{x.fillStyle="#3a3d42";x.fillRect(0,0,256,256);for(let i=0;i<1500;i++){const v=58+g3r()*36|0;x.fillStyle=`rgba(${v},${v},${v},.3)`;x.fillRect(g3r()*256,g3r()*256,2,2);}x.strokeStyle="rgba(255,255,255,.1)";x.lineWidth=3;x.strokeRect(0,0,256,256);}));this.asphT=g3Tex(this.asphC);}
+    const ft=this.floorT.clone();ft.needsUpdate=true;ft.repeat.set(W/4,13.3/4);
+    const fl=own(new THREE.Mesh(new THREE.PlaneGeometry(W,13.3),new THREE.MeshStandardMaterial({map:ft,roughness:.4,metalness:.2,envMapIntensity:.55})));fl.rotation.x=-Math.PI/2;fl.position.set(cx,.03,-1.5);fl.receiveShadow=true;D.add(fl);
+    const at=this.asphT.clone();at.needsUpdate=true;at.repeat.set(W/4,6.6/4);const pd=own(new THREE.Mesh(new THREE.PlaneGeometry(W,6.6),new THREE.MeshStandardMaterial({map:at,roughness:.92,envMapIntensity:.2})));pd.rotation.x=-Math.PI/2;pd.position.set(cx,.02,8.7);pd.receiveShadow=true;D.add(pd);
+    g3Bx(mt,cx,.07,5.3,W+.4,.1,.3,0x9aa3ad);g3Bx(mt,cx,3.1,-8.2,W,H,.4,0x272a30);g3Bx(mt,cx,.65,-7.97,W,1.3,.1,0x3f444e);g3Bx(mt,cx,H-.1,-7.4,W+.5,.26,1.6,0x181a1f);
+    for(let k=L+.4;k<=Rr-.3;k+=5.2)g3Bx(mtl,k,3.1,-7.9,.3,H,.5,0x525866);
+    [-7,-3.2,.6,4.4].forEach(z=>g3Bx(mtl,cx,H-.14,z,W,.24,.24,0x3f444e));
+    g3Bx(em,cx,1.4,-7.9,W,.08,.1,0xf97316);g3Bx(em,cx,H-2.7,-7.9,W,.07,.1,0x10b981);
+    [L,Rr].forEach(wx=>{g3Bx(mt,wx,.55,-1.4,.3,1.1,13.4,0x272a30);g3Bx(mtl,wx,H-.13,-1.4,.3,.26,13.4,0x3f444e);[-8,-4.7,-1.4,1.9,5.2].forEach(z=>g3Bx(mtl,wx,H/2,z,.2,H,.2,0x525866));
+      const g=new THREE.Mesh(new THREE.BoxGeometry(.06,H-1.2,13.2),G3M.glassT);g.position.set(wx,1.1+(H-1.2)/2,-1.4);D.add(g);});
+    g3Bx(mt,-7.6,.86,-4.4,2.3,.12,.95,0x272a30);[-8.6,-6.6].forEach(x=>g3Bx(mt,x,.4,-4.4,.1,.8,.8,0x181a1f));g3Bx(em,-7.95,1.3,-4.65,.8,.5,.05,0xf97316);g3Bx(em,-7,1.27,-4.6,.7,.45,.05,0x10b981);
+    g3Bx(mt,L+1.1,.55,-1.8,1.1,1.1,.65,0xea580c);g3Cy(mtl,L+1.2,.7,-7.1,.4,.4,1.4,0x525866,14);g3Bx(mt,Rr-1.1,.64,-6.8,1.2,1.28,.88,0x3f444e);
+    for(let k=0;k<4;k++)g3Cy(mt,Rr-3,.13+k*.23,-6.9,.34,.34,.22,0x15171b,16);[0,.7].forEach(o=>g3Cy(mt,L+2.6+o,.45,-7.2,.28,.28,.9,0xea580c,12));
+    const sw=Math.min(11,W*.7),sg=own(new THREE.Mesh(new THREE.PlaneGeometry(sw,sw*160/1024),new THREE.MeshBasicMaterial({map:g3Sign(`${shopName||"EKSPERTİZ"} · ${n} PARK`,`TEKNİK ANALİZ MERKEZİ · LİFT: ${n}`,"#f97316",1024,160)})));sg.position.set(cx,4.75,-7.72);D.add(sg);
+    const rt=g3Tex(g3Canvas(128,128,x=>{x.fillStyle="#8d98a5";x.fillRect(0,0,128,128);for(let y=0;y<128;y+=10){x.fillStyle="rgba(0,0,0,.35)";x.fillRect(0,y,128,2);}}));rt.userData={};
+    for(let i=0;i<n;i++){const lx=LIFT_X_POS[i],px=PARK_X_POS[i],lp=[];
+      const rd=new THREE.Mesh(new THREE.PlaneGeometry(3.6,3.4),new THREE.MeshStandardMaterial({map:rt,roughness:.5,metalness:.6}));own(rd);rd.position.set(lx,1.75,-7.98);D.add(rd);
+      [-1,1].forEach(sx=>{g3Bx(mtl,lx+sx*1.95,2.225,.2,.36,4.45,.42,0xea580c);g3Bx(mtl,lx+sx*1.95,.07,.2,.56,.08,.6,0x272a30);g3Bx(mtl,lx+sx*1.5,5.95,0,.03,.3,.03,0x94a3b8);
+        g3Bx(lp,lx+sx*.8,.1,.2,.5,.12,5.2,0x1f2329);g3Bx(lp,lx+sx*1.95,.4,.2,.5,.7,.55,0xc2410c);[-1.4,1.4].forEach(z=>g3Bx(lp,lx+sx*1.375,.25,.2+z,1.15,.1,.3,0xc2410c));
+        g3Bx(mt,lx+sx*2.7,.045,.2,.1,.02,6,0xf97316);g3Bx(mt,px+sx*3.8,.04,8.7,.12,.02,6,0xf4f4f5);g3Cy(mt,px+sx*1.5,.23,6.3,.02,.17,.46,0xf97316,10);});
+      g3Bx(mtl,lx,4.48,.2,4.26,.24,.26,0xea580c);g3Bx(em,lx,5.75,0,3.4,.1,.45,0xffffff);g3Bx(mt,lx,.045,-2.8,5.4,.02,.1,0xf97316);g3Bx(mt,lx,.045,3.2,5.4,.02,.1,0xf97316);g3Bx(mt,px,.08,6,1.6,.14,.2,0xf97316);
+      const lg=new THREE.Mesh(g3Merge(lp),G3M.metal);lg.castShadow=true;D.add(lg);(this.liftPlatforms||(this.liftPlatforms=[]))[i]=lg;
+      const po=new THREE.Mesh(new THREE.PlaneGeometry(9,9),G3M.pool);po.rotation.x=-Math.PI/2;po.position.set(lx,.06,.2);D.add(po);this.pools.push(po);}
+    g3Bx(mt,PARK_X_POS[0]-3.8,.04,8.7,.12,.02,6,0xf4f4f5);g3Bx(mt,cx,.04,5.7,W,.02,.12,0xf4f4f5);g3Bx(mt,cx,.04,11.7,W,.02,.12,0xf4f4f5);
+    const add=(p,m,sh)=>{const o=new THREE.Mesh(g3Merge(p),m);o.castShadow=o.receiveShadow=!!sh;D.add(o);};add(mt,G3M.matte,1);add(mtl,G3M.metal,1);add(em,G3M.emit,0);
+    const lt=[],lm=[];g3Bx(lm,0,.1,0,3.2,.2,1.8,0x1f2329);[-.6,.6].forEach(x=>g3Bx(lt,x,.3,0,.4,.2,1.6,0x9aa5b1));g3Bx(lt,0,.95,-.95,1.6,1,.3,0xea580c);
+    this.dynoFan=new THREE.Mesh(g3Merge(lm.concat(lt)),G3M.metal);this.dynoFan.position.set(3.6,0,4);this.dynoFan.castShadow=true;D.add(this.dynoFan);
+    const ar=[];[-2.1,2.1].forEach(x=>g3Bx(ar,x,1.75,0,.14,3.5,.14,0xf97316));g3Bx(ar,0,3.5,0,4.34,.14,.14,0xf97316);g3Bx(ar,0,1.7,0,3.9,.04,.04,0xfdba74);
+    this.laserArch=new THREE.Mesh(g3Merge(ar),G3M.emit);this.laserArch.position.set(-4,0,2.6);D.add(this.laserArch);
+    const sh=this.sun.shadow.camera,half=W/2+10;sh.left=-half;sh.right=half;sh.top=24;sh.bottom=-24;sh.updateProjectionMatrix();this.sun.target.position.set(cx,0,2);this.lh=-9;
+  }
+  applyQ(){this.pr=this.q===2?this.basePR:Math.max(.8,this.basePR*(this.q===1?.72:.55));if(this.q===0){this.sun.castShadow=false;this.renderer.shadowMap.enabled=false;}this.w=-1;}
+  applySky(hr){let i=0;while(i<G3_KF.length-2&&hr>=G3_KF[i+1][0])i++;const a=G3_KF[i],b=G3_KF[i+1],t=(hr-a[0])/(b[0]-a[0]),cl=k=>new THREE.Color(a[k]).lerp(new THREE.Color(b[k]),t),nm=k=>a[k]+(b[k]-a[k])*t;
+    const zen=cl(1),hor=cl(2),sc=cl(3),night=nm(6),u=this.skyMat.uniforms;u.top.value.copy(zen);u.bot.value.copy(hor);u.sunC.value.copy(sc).multiplyScalar(night>.6?.3:1);
+    this.scene.fog.color.copy(hor).convertSRGBToLinear();this.sun.color.copy(sc).convertSRGBToLinear();this.sun.intensity=nm(4);this.hemi.intensity=nm(5);this.hemi.color.copy(zen).lerp(new THREE.Color(1,1,1),.5).convertSRGBToLinear();
+    const el=hr>=6&&hr<=18?Math.sin((hr-6)/12*Math.PI):0,d=new THREE.Vector3(.35,night>.6?.9:.3+1.1*el,.9).normalize();u.sunD.value.copy(d);this.sun.position.copy(this.sun.target.position).addScaledVector(d,80);
+    this.scene.environment=night>.5?this.envN:this.envD;this.cityMat.emissiveIntensity=night*.9;G3M.pool.opacity=.1+night*.4;}
+  updateAndRender(T,s){
+    const dt=Math.min(.1,Math.max(.001,T-(this.lt||T)));this.lt=T;
+    if(++this.frames>150){this.acc+=dt;if(++this.nf>=90){const a=this.acc/this.nf;this.acc=0;this.nf=0;if(a>.028&&this.q>0){this.q--;this.applyQ();}}}
+    const w=Math.max(300,window.innerWidth),h=Math.max(260,window.innerHeight);
+    if(w!==this.w||h!==this.h){this.w=w;this.h=h;const asp=w/h;this.renderer.setPixelRatio(this.pr);this.renderer.setSize(w,h,false);this.camera.aspect=asp;this.camera.fov=42+Math.max(0,Math.min(.8,1.2-asp))*14;this.camera.updateProjectionMatrix();}
+    const hr=((typeof gameMinutes==="number"?gameMinutes:540)%1440)/60;if(Math.abs(hr-this.lh)>.02){this.lh=hr;this.applySky(hr);}
+    const n=Math.min(5,Math.max(1,s.liftCount||1));this.rebuildBuildingAndLifts(n);
+    const o=s.orbit,c=this.co||(this.co=Object.assign({},o)),k=1-Math.exp(-dt*9);for(const key of["theta","phi","radius","targetX","targetY","targetZ"])c[key]+=(o[key]-c[key])*k;
+    const rad=c.radius*Math.min(1.85,Math.max(1,1.05/(w/h))),cam=this.camera;
+    cam.position.set(c.targetX+rad*Math.sin(c.phi)*Math.sin(c.theta),Math.max(1.2,c.targetY+rad*Math.cos(c.phi)),c.targetZ+rad*Math.sin(c.phi)*Math.cos(c.theta));cam.lookAt(c.targetX,c.targetY,c.targetZ);this.sky.position.copy(cam.position);
+    this.laserArch.visible=(s.paintLv||0)>=1;this.dynoFan.visible=(s.dynoLv||0)>=1;
+    this.pedestrians.forEach((p,i)=>{const px=p.position.x;p.position.x=p.userData.baseX+Math.sin(T*(.22+i*.04)+i*1.7)*24;p.rotation.y=p.position.x>=px?Math.PI/2:-Math.PI/2;const sw=Math.sin(T*7+i)*.38,u=p.userData;u.legL.rotation.x=sw;u.legR.rotation.x=-sw;u.armL.rotation.x=-sw*.7;u.armR.rotation.x=sw*.7;});
+    this.roadTraffic.forEach(car=>{const sp=car.userData.sp;car.position.x+=sp.dir*sp.spd*dt;if(sp.dir>0&&car.position.x>115)car.position.x=-105;if(sp.dir<0&&car.position.x<-105)car.position.x=115;const a=car.position.x*sp.dir/.36;car.userData.wheels.forEach(q=>q.rotation.x=a);});
+    const bayCars=s.bayCars||[],entry=s.bayEntryT||[],raised=s.bayLiftRaised||[],kk=1-Math.exp(-dt*10);
+    for(let i=0;i<n;i++){const lg=this.liftPlatforms[i];if(lg)lg.position.y+=((raised[i]?1.25:.02)-lg.position.y)*(1-Math.exp(-dt*6));}
+    for(let i=0;i<5;i++){const mi=i<n?bayCars[i]:null;
+      if(mi!==null&&mi!==undefined){let cm=this.carMeshes[i];if(!cm||this.carIdxs[i]!==mi){if(cm)this.scene.remove(cm);cm=this.carMeshes[i]=create3DCar(M[mi][4],M[mi][3]);cm.rotation.y=Math.PI;cm.position.set(LIFT_X_POS[i],.04,14.5);this.scene.add(cm);this.carIdxs[i]=mi;}
+        cm.visible=true;const rt=Math.max(0,Math.min(1,entry[i]!==undefined?entry[i]:1)),ez=1-Math.pow(1-rt,3),z=14.5-14.3*ez,on=rt>.68&&this.liftPlatforms[i],ty=on?this.liftPlatforms[i].position.y+.17:.04;
+        cm.position.x=LIFT_X_POS[i];cm.position.z=z;cm.position.y+=(ty-cm.position.y)*kk;cm.userData.blob.visible=!on||cm.position.y<.3;const a=(14.5-z)/.36;cm.userData.wheels.forEach(q=>q.rotation.x=a);
+      }else{this.carIdxs[i]=-1;if(this.carMeshes[i])this.carMeshes[i].visible=false;}}
+    const pz=.2+Math.sin(T*1.4)*1.1,P=this.player3D,pu=P.userData,ps=Math.sin(T*6)*.32;P.position.set(-6.1,0,pz);P.rotation.y=Math.cos(T*1.4)>=0?0:Math.PI;pu.legL.rotation.x=ps;pu.legR.rotation.x=-ps;pu.armL.rotation.x=-ps*.65;pu.armR.rotation.x=-.35+Math.sin(T*4)*.14;
+    const lw=s.liftWorkers||[0,0,0,0,0],offs=[-1.75,1.75,0];
+    for(let b=1;b<5;b++){const cnt=b<n?(lw[b]||0):0,lx=LIFT_X_POS[b];for(let i=0;i<3;i++){const wk=this.bayWorkers3D[b][i];if(i>=cnt){wk.visible=false;continue;}wk.visible=true;const u=wk.userData;
+      if(WORKER_RESTING[b]&&WORKER_RESTING[b][i]){wk.position.set(lx+(i-1)*.55,.38,-4.8);u.legL.rotation.x=u.legR.rotation.x=-Math.PI/2.2;u.armL.rotation.x=u.armR.rotation.x=-.25;}
+      else{wk.position.set(lx+offs[i],0,.2+Math.sin(T*1.3+i*1.9+b)*1.2);wk.rotation.y=Math.cos(T*1.3+i*1.9+b)>=0?0:Math.PI;const sw=Math.sin(T*5+i)*.35;u.legL.rotation.x=sw;u.legR.rotation.x=-sw;u.armL.rotation.x=-sw*.7;u.armR.rotation.x=sw*.7;}}}
+    const ql=s.queueModels||[];
+    for(let i=0;i<5;i++){const mi=(i<n&&i<ql.length)?ql[i].m:-1;if(mi!==this.waitingCarModels[i]){if(this.waitingCars3D[i]){this.scene.remove(this.waitingCars3D[i]);this.waitingCars3D[i]=null;}
+      if(mi>=0&&M[mi]){const wc=create3DCar(M[mi][4],M[mi][3]);wc.rotation.y=Math.PI;wc.traverse(q=>{q.castShadow=false;});this.scene.add(wc);this.waitingCars3D[i]=wc;}this.waitingCarModels[i]=mi;}
+      if(this.waitingCars3D[i])this.waitingCars3D[i].position.set(PARK_X_POS[i],.04,8.7);}
+    this.renderer.render(this.scene,cam);
+    const prj=(m,y)=>{const v=new THREE.Vector3(m.position.x,m.position.y+y,m.position.z).project(cam);return v.z<1?{x:(v.x*.5+.5)*w,y:(-v.y*.5+.5)*h}:null;};
+    this.hotspotScreenPos=null;const b0=bayCars[0];if(b0!==null&&b0!==undefined&&this.carMeshes[0]&&this.carMeshes[0].visible)this.hotspotScreenPos=prj(this.carMeshes[0],1.25);
+    this.carBarScreenPositions=[];const cb=s.carBars||[];for(let i=0;i<n;i++){const inf=cb[i],m=this.carMeshes[i];if(!inf||!m||!m.visible)continue;const p=prj(m,1.9);if(p)this.carBarScreenPositions[i]={x:p.x,y:p.y,pct:inf.pct,label:inf.label};}
+  }
+}
+
+let main3D = null;
+function bind3DControls(canvas){
+  if(!canvas || canvas.dataset.bound3d) return;
+  canvas.dataset.bound3d = "1";
+  canvas.addEventListener("mousedown", e => { isDragging3D = true; prevMouse = { x: e.clientX, y: e.clientY }; });
+  window.addEventListener("mousemove", e => {
+    if(!isDragging3D) return;
+    camOrbit.theta -= (e.clientX - prevMouse.x) * 0.008;
+    camOrbit.phi = Math.max(0.35, Math.min(1.4, camOrbit.phi - (e.clientY - prevMouse.y) * 0.007));
+    prevMouse = { x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener("mouseup", () => { isDragging3D = false; });
+  canvas.addEventListener("wheel", e => { e.preventDefault(); camOrbit.radius = Math.max(9, Math.min(62, camOrbit.radius + e.deltaY * 0.015)); }, { passive: false });
+
+  canvas.addEventListener("touchstart", e => {
+    if(e.touches.length === 1){ isDragging3D = true; prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }
+    else if(e.touches.length === 2){
+      isDragging3D = false;
+      pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    }
+  }, { passive: true });
+  canvas.addEventListener("touchmove", e => {
+    if(e.touches.length === 1 && isDragging3D){
+      camOrbit.theta -= (e.touches[0].clientX - prevMouse.x) * 0.009;
+      camOrbit.phi = Math.max(0.35, Math.min(1.4, camOrbit.phi - (e.touches[0].clientY - prevMouse.y) * 0.008));
+      prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    } else if(e.touches.length === 2){
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      camOrbit.radius = Math.max(9, Math.min(62, camOrbit.radius - (d - pinchDist) * 0.04));
+      pinchDist = d;
+    }
+  }, { passive: true });
+  canvas.addEventListener("touchend", () => { isDragging3D = false; }, { passive: true });
+}
+
+let _carBarTags = null;
+function getCarBarTags(){
+  if(_carBarTags) return _carBarTags;
+  const tpl = $("carWorldProgressTag"); _carBarTags = [];
+  if(!tpl) return _carBarTags;
+  for(let i = 0; i < 5; i++){
+    const el = tpl.cloneNode(true); el.removeAttribute("id"); el.hidden = true;
+    tpl.parentNode.appendChild(el); _carBarTags.push(el);
+  }
+  return _carBarTags;
+}
+
+function stepMain3D(T){
+  const hsBtn = $("vp3dHotspotBtn"), carBarTags = getCarBarTags();
+  const c = $("main3dCanvas");
+  if(!c || !WEBGL_OK) return;
+  if(!main3D){ main3D = new Workshop3DInstance(c); bind3DControls(c); }
+
+  const j0 = G.bays[0], step0 = j0 ? j0.steps[j0.step].split(" ")[0] : "", now = Date.now();
+  const barOf = jb => {
+    if(!jb) return null;
+    const key = jb.steps[jb.step].split(" ")[0];
+    const frac = (jb.end && jb.dur) ? Math.max(0, Math.min(1, 1 - (jb.end - now)/(jb.dur*1000))) : 0;
+    return { pct: Math.min(100, Math.round(((jb.step + frac) / jb.steps.length) * 100)), label: `${jb.step + 1}/${jb.steps.length} · ${key}` };
+  };
+  const carBars = [0,1,2,3,4].map(idx => idx < liftCount() ? barOf(G.bays[idx]) : null);
+
+  if(j0){
+    const zInfo = ZN[step0] || [50,50,"Kontrol",50];
+    $("carProgressTitle").textContent = `🚗 ${nm(j0.m)} · ${zInfo[2]}`;
+    $("carProgressStepText").textContent = `${j0.step + 1}/${j0.steps.length}`;
+    $("carProgressBarFill").style.width = `${carBars[0].pct}%`;
+    $("carProgressSub").textContent = `Adım: ${j0.steps[j0.step]} · 🪛 Tornavidaya dokun.`;
+  } else {
+    $("carProgressTitle").textContent = "Lift 1 · Araç Bekleniyor";
+    $("carProgressStepText").textContent = "0/0";
+    $("carProgressBarFill").style.width = "0%";
+    $("carProgressSub").textContent = "Yeni araç bekleniyor veya panelden reklam ver.";
+  }
+
+  main3D.updateAndRender(T, {
+    orbit: camOrbit, liftCount: liftCount(),
+    bayCars: [0,1,2,3,4].map(idx => G.bays[idx] ? G.bays[idx].m : null),
+    bayEntryT: [0,1,2,3,4].map(idx => G.bays[idx] ? G.bays[idx].entryT : 0),
+    bayLiftRaised: [0,1,2,3,4].map(idx => G.bays[idx] ? G.bays[idx].liftRaised : false),
+    liftWorkers: G.liftWorkers || [0,0,0,0,0],
+    queueModels: G.queue.map(q => ({ m: q.m })),
+    paintLv: uLvl("paint"), dynoLv: uLvl("full"),
+    activeStepKey: j0 ? step0 : "",
+    carBars
+  });
+
+  if(hsBtn){
+    if(main3D.hotspotScreenPos){
+      hsBtn.hidden = false;
+      hsBtn.style.left = main3D.hotspotScreenPos.x.toFixed(0) + "px";
+      hsBtn.style.top = main3D.hotspotScreenPos.y.toFixed(0) + "px";
+    } else hsBtn.hidden = true;
+  }
+
+  carBarTags.forEach((tag, i) => {
+    const pos = main3D.carBarScreenPositions[i];
+    if(!pos){ tag.hidden = true; return; }
+    tag.hidden = false;
+    tag.style.left = pos.x.toFixed(0) + "px"; tag.style.top = pos.y.toFixed(0) + "px";
+    tag.querySelector(".cwLabel").textContent = pos.label;
+    tag.querySelector(".cwPct").textContent = pos.pct + "%";
+    tag.querySelector(".cwFill").style.width = pos.pct + "%";
+  });
+}
+
+let rafId = null;
+function startRenderLoop(){
+  if(rafId) cancelAnimationFrame(rafId);
+  let _lf=0;
+  const loop = (nowMs) => { rafId = requestAnimationFrame(loop); const t = nowMs || performance.now(); if(t - _lf < 15.5) return; _lf = t; if(menuMode) menuCamStep(t * 0.001); else stepCamTw(t); stepMain3D(t * 0.001); };
+  rafId = requestAnimationFrame(loop);
+}
+
+const WEBGL_OK = (() => {
+  try{ const tc = document.createElement("canvas"); return Boolean(window.THREE && (tc.getContext("webgl2") || tc.getContext("webgl"))); }
+  catch(_){ return false; }
+})();
+
+load();
+set3DCam("overview");
+render();
+$("shopNameInput").addEventListener("input", updateShopNamePreview);
+$("shopNameInput").addEventListener("keydown", e => { if(e.key === "Enter") submitName(); });
+$("sgRow").innerHTML = SHOP_IDEAS.map(n => `<button type="button" onclick="$('shopNameInput').value='${n}';updateShopNamePreview();playSfx('click')">${n}</button>`).join("");
+addEventListener("resize", fxResize);
+document.addEventListener("visibilitychange", () => { if(document.hidden) save(); });
+addEventListener("pagehide", save);
+if(!WEBGL_OK) $("startMenu").classList.add("no-gl");
+if(innerWidth <= 700) $("rightDock").classList.remove("open");
+syncDockUI();
+gameStarted = false; menuMode = true; pausedAt = Date.now();
+applyShopNameToHud(); refreshMenu(); startMenuFx(); runLoader();
+startRenderLoop();
+setInterval(tick, 100);
+</script>
+
+<style>
+#pwaInstallBar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:120;
+ display:none;align-items:center;gap:10px;padding:11px 12px;border:1px solid rgba(251,146,60,.55);
+ border-radius:16px;background:rgba(20,25,33,.96);backdrop-filter:blur(14px);box-shadow:0 12px 35px #0009;color:#fff}
+#pwaInstallBar.show{display:flex}#pwaInstallBar .pwa-copy{flex:1;min-width:0;font:600 12px/1.3 system-ui}
+#pwaInstallBar .pwa-copy small{display:block;color:#cbd5e1;font-weight:400;margin-top:3px}
+#pwaInstallBar button{min-height:38px;padding:7px 12px}
+#pwaInstallClose{padding:5px 9px!important;min-height:32px!important}
+</style>
+<div id="pwaInstallBar" role="region" aria-label="Uygulamayı yükle">
+ <div class="pwa-copy">OYUNU TELEFONUNA EKLE<small id="pwaInstallHint">Daha hızlı açmak için ana ekrana ekle.</small></div>
+ <button id="pwaInstallBtn" class="pri" type="button">Yükle</button>
+ <button id="pwaInstallClose" class="ghost" type="button" aria-label="Kapat">✕</button>
+</div>
+<script>
+(() => {
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('PWA service worker:', err));
+    });
+  }
+  const bar = document.getElementById('pwaInstallBar');
+  const btn = document.getElementById('pwaInstallBtn');
+  const hint = document.getElementById('pwaInstallHint');
+  const close = document.getElementById('pwaInstallClose');
+  let installPrompt = null;
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (standalone) return;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (isIOS) {
+    hint.textContent = 'Safari’de Paylaş → Ana Ekrana Ekle seçeneğini kullan.';
+    btn.textContent = 'Nasıl?';
+    bar.classList.add('show');
+    btn.addEventListener('click', () => alert('Safari altındaki Paylaş simgesine dokun, ardından “Ana Ekrana Ekle” seçeneğini seç.'));
+  }
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    installPrompt = event;
+    hint.textContent = 'Ana ekrana uygulama olarak kur.';
+    btn.textContent = 'Yükle';
+    bar.classList.add('show');
+  });
+  btn.addEventListener('click', async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    bar.classList.remove('show');
+  });
+  window.addEventListener('appinstalled', () => bar.classList.remove('show'));
+  close.addEventListener('click', () => bar.classList.remove('show'));
+})();
+</script>
+
+</body>
+</html>
